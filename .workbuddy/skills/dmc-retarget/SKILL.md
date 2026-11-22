@@ -561,6 +561,39 @@ Nero 194.3 / Dante 194.4 / Vergil 198.5 cm，三者应同量级。
 只判 `tmax<=0.002` 会漏掉后者，然后在 Interchange 里反复命中 `0x80000003` 断言。
 统一判据：**`animations[0].samplers[].input` 的 accessor `count <= 2`**。
 
+### 骨架网格体之后：材质与物理资产（导入 SKM 时最容易漏的两件）
+
+**材质**：`import_materials=False`（避免 Interchange 生成一堆垃圾材质）会让 16 个槽全部
+指向 `/Engine/EngineMaterials/WorldGridMaterial`，角色显示成灰白棋盘格。材质实例其实**早就存在**，
+命名规律是 `MI_<Role>_<material_slot_name>`，与 FBX 带来的槽名一一对应（Dante 16/16、Vergil 16/16
+实测全中）。绑定要点：
+
+```python
+# SkeletalMesh 的 Python API **没有** set_material()；材质槽是 SkeletalMaterial 数组，
+# 必须整体重写 materials 属性，且要保留原 material_slot_name（否则对不上 section）。
+entry = unreal.SkeletalMaterial()
+entry.set_editor_property('material_interface', mi)
+entry.set_editor_property('material_slot_name', slot_name)   # slot_name 是 Name 对象，用 str() 转
+skm.set_editor_property('materials', rebuilt)
+```
+
+验收判据：`WorldGridMaterial` 剩余数量必须为 0，且每个 MI 的 `texture_parameter_values`
+里没有空贴图（有槽但贴图空 = 粉红）。
+
+**物理资产**：`rebuild_char.py` 导出的 FBX **不含碰撞体**，所以导入时 `create_physics_asset=True`
+什么也不产（Dante/Vergil 一度没有 PHYS，而 Nero 有）。正解只有一个：
+
+```python
+# 其余两种写法都不可用：unreal.PhysicsAssetEditingTools 不存在；
+# PhysicsAssetFactory 没有 target_skeletal_mesh 属性。
+sub = unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem)
+pa = sub.create_physics_asset(skm)          # 只接受 skeletal_mesh 一个参数
+unreal.EditorAssetLibrary.rename_asset(pa.get_path_name().split('.')[0], want_path)
+sub.assign_physics_asset(skm, pa)
+```
+
+生成物是每骨一个 capsule 的初版，够用但偏密，需要精细碰撞再手调。
+
 ### 少数动作会让 retarget 真死循环（必须靠超时保护，别重烤）
 
 `retarget_char.py` 对个别动作会卡在烘焙循环里**永不返回**：日志停在
