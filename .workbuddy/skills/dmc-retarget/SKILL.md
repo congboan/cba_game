@@ -525,6 +525,60 @@ d2 次启动还可能踩显存残留（`Out of video memory`，见下）。可 r
 读位姿用 `AnimPoseExtensions.get_anim_pose_at_time` + `get_bone_pose(pose, 'head',
 AnimPoseSpaces.WORLD)`。**不要**用 Persona 截图判断尺度 —— 相机自动取景会把结论带偏。
 
+### 换角色复用：per-role 参数 + 两个单位陷阱（2026-11-22 Dante/Vergil 实证）
+
+同一套脚本服务三个角色，靠环境变量切换，**不要复制脚本**：
+
+| 环境变量 | Nero | Dante | Vergil（玩家版 pl0800） |
+|---|---|---|---|
+| `DMC_SOURCE_PREFIX` / `bake_all.py --prefix` | `pl0000_` | `pl0100_` | `pl0800_` |
+| `DMC_ASSET_PREFIX` | `AS_Nero_` | `AS_Dante_` | `AS_Vergil_` |
+| `DMC_SKEL` | `/…/Nero/SK_Nero_Mannequin` | `/…/Dante/SK_Dante_Mannequin` | `/…/Vergil/SK_Vergil_Mannequin` |
+| `DMC_ANIM_ROOT` | `/…/Nero/Animations` | `/…/Dante/Animations` | `/…/Vergil/Animations` |
+| `DMC_ROLE` / `DMC_STATE_TAG` | `nero` | `dante` | `vergil` |
+| motlist 数 / 可烤动作 | 22 / 608 | 27 / 828 | 10 / 335 |
+
+`DMC_STATE_TAG` 决定进度文件名（`imported_v3_<tag>.txt`）。**不给就会把另一个角色的账本覆盖掉。**
+
+**陷阱一：骨架网格体是 ×1，动画 FBX 是 ×100。** 两者单位不同，不能用同一套导入参数：
+
+| 资产 | `import_uniform_scale` | 结果高度 |
+|---|---|---|
+| `SKM_*_Mannequin`（rebuild_char.py 产出） | **1.0**（`convert_scene_unit=False`） | 194.4 / 198.5 cm ✅ |
+| `AS_*`（retarget_char.py 产出） | **100.0** | 正常 |
+
+给 SKM 加 ×100 会得到 **19439 cm（194 米）**的网格——实测踩过。验收判据是 `SKM.get_bounds().box_extent.z*2`，
+Nero 194.3 / Dante 194.4 / Vergil 198.5 cm，三者应同量级。
+
+**陷阱二：可玩 Vergil（pl0800）只有 body 一个 part。** pak 里 `pl0800_01_head` / `pl0800_03_hair`
+只有材质（`.mdf2`）没有网格，所以 `animallmerged` 报 `merged parts=1 bones=364 aliases=0`
+（Nero/Dante 是 832 骨 / 493 别名）。**这不影响 retarget**：364 骨里 54 个核心骨齐全，
+`retarget_char.py` 报 `mapped pairs 54` + `world frame fix 0.00 deg`，可直接复用 pl0300 的
+`Vergil_Mannequin.blend`（91 骨），不必为 pl0800 重建骨架。
+
+**退化动画的判据要用关键帧数，不能用时间轴长度。** 实测有两种退化形态：
+`tmax=0.001/keys=2`（Nero、Dante 那批）和 `tmax=0.0167/keys=2`（pl0800 的 `basic_008`）。
+只判 `tmax<=0.002` 会漏掉后者，然后在 Interchange 里反复命中 `0x80000003` 断言。
+统一判据：**`animations[0].samplers[].input` 的 accessor `count <= 2`**。
+
+### 少数动作会让 retarget 真死循环（必须靠超时保护，别重烤）
+
+`retarget_char.py` 对个别动作会卡在烘焙循环里**永不返回**：日志停在
+`glTF import finished` 之后就不再前进，进程既不报错也不退出，CPU 空转。
+
+| 已知案例 | 帧数 | 表现 |
+|---|---|---|
+| Nero `pl0000_gt_jabara_013` | 270 | 卡 48 分钟无输出 |
+| Dante `pl0100_basic_004`（`Idle_Leave_2`） | 1030 | 600 s 超时被 kill，单独重烤 4m49s 后仍卡在导入之后 |
+| Dante `pl0100_special_021` | — | 600 s 超时 |
+
+**它是确定性的，重烤只会再卡一次**（`basic_004` 重烤复现过）。所以处置只有一条：
+`bake_all.py --file-timeout <s>`（默认 600）超时 kill → 记 `failed` → **不要重试**。
+比例很低（Nero 1/608、Dante 2/830），当作已知缺口写进最终账本即可。
+
+判据是「日志完全不动 + 进程还活着」，与「断点暂停」的区别是后者 `xdebug_get_debugger_status`
+返回 `paused`（Blender 不挂在 Rider 上，所以烘焙卡死只能用超时兜）。
+
 ### 源数据边界：Nero 全量 608 → 可导入 572（2026-11-22 实测）
 
 全量跑完的确定数字，换角色/换版本时按这个形状核对，别把缺口当失败反复重试：

@@ -4,11 +4,13 @@
 
 Purpose:
     Enforce the "start from a spec" workflow gate. When an AI attempts to write
-    to code paths (configured via constraint data.code_paths) while
-    harness_state.json has an empty active_spec, the write is denied.
+    to code paths while harness_state.json has an empty active_spec, the write
+    is denied.
 
 Constraint data fields:
-    code_paths: list of glob patterns for code paths (default: ["Source/**", "Plugins/**"])
+    path_patterns: glob list for code paths (preferred; 与机制前置过滤共用同一份声明)
+    code_paths:    旧字段名，仅在 path_patterns 缺失时作为兼容回退
+    默认范围: ["Source/**", "Plugins/**"]
 
 Protocol:
     stdin JSON (path, data, ...); exit 0 = not hit, exit 1 = hit, other = gate failure.
@@ -17,31 +19,18 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import sys
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.normpath(os.path.join(SCRIPT_DIR, "..", "..", "..", ".."))
 STATE_FILE = os.path.join(REPO_ROOT, "harness", "state", "harness_state.json")
 
+if SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, SCRIPT_DIR)
+
+import _pathscope  # noqa: E402
+
 _DEFAULT_CODE_PATHS = ("Source/**", "Plugins/**")
-
-
-def _compile_patterns(patterns):
-    result = []
-    for p in patterns:
-        rx = "^" + re.escape(str(p)).replace("\\*\\*", ".*?").replace("\\*", "[^/]*") + "$"
-        result.append(re.compile(rx, re.IGNORECASE))
-    return tuple(result)
-
-
-def _normalize(path: str) -> str:
-    return path.replace("\\", "/").lstrip("/")
-
-
-def _is_code_path(path: str, patterns) -> bool:
-    norm = _normalize(path)
-    return any(p.match(norm) for p in patterns)
 
 
 def _read_active_spec() -> str:
@@ -75,10 +64,11 @@ def main() -> int:
     constraint_data = payload.get("data")
     if not isinstance(constraint_data, dict):
         constraint_data = {}
-    raw_paths = constraint_data.get("code_paths", _DEFAULT_CODE_PATHS)
-    code_patterns = _compile_patterns(raw_paths)
+    raw_paths = (constraint_data.get("path_patterns")
+                 or constraint_data.get("code_paths")
+                 or _DEFAULT_CODE_PATHS)
 
-    if not _is_code_path(path, code_patterns):
+    if not _pathscope.matches(path, raw_paths):
         return 0
 
     try:

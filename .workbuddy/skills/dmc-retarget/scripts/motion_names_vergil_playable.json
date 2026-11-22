@@ -1,0 +1,2104 @@
+{
+ "pl0800_basic": {
+  "0": {
+   "mot_number": 0,
+   "name": "pl0800_Idle_Normal",
+   "frames": 105,
+   "fps": 60.0
+  },
+  "1": {
+   "mot_number": 1,
+   "name": "pl0800_Switch_Idle_Leg",
+   "frames": 36,
+   "fps": 60.0
+  },
+  "2": {
+   "mot_number": 2,
+   "name": "pl0800_Switch_Idle_Leg_to-Lfront",
+   "frames": 36,
+   "fps": 60.0
+  },
+  "3": {
+   "mot_number": 10,
+   "name": "pl0800_Idle_Leave",
+   "frames": 440,
+   "fps": 60.0
+  },
+  "4": {
+   "mot_number": 11,
+   "name": "pl0800_Idle_survey",
+   "frames": 930,
+   "fps": 60.0
+  },
+  "5": {
+   "mot_number": 20,
+   "name": "pl0800_Idle_Narrow",
+   "frames": 105,
+   "fps": 60.0
+  },
+  "6": {
+   "mot_number": 100,
+   "name": "pl0800_Idle_Battle",
+   "frames": 105,
+   "fps": 60.0
+  },
+  "7": {
+   "mot_number": 1000,
+   "name": "pl0800_Jump_Vertical",
+   "frames": 62,
+   "fps": 60.0
+  },
+  "8": {
+   "mot_number": 1010,
+   "name": "pl0800_Jump_Vertical_Fly_Loop",
+   "frames": 1,
+   "fps": 60.0
+  },
+  "9": {
+   "mot_number": 1020,
+   "name": "pl0800_Jump_Vertical_Landing",
+   "frames": 80,
+   "fps": 60.0
+  },
+  "10": {
+   "mot_number": 1030,
+   "name": "pl0800_Jump_Vertical_Landing_Lockon",
+   "frames": 18,
+   "fps": 60.0
+  },
+  "11": {
+   "mot_number": 1040,
+   "name": "pl0800_Jump_Narrow_Landing",
+   "frames": 80,
+   "fps": 60.0
+  },
+  "12": {
+   "mot_number": 1100,
+   "name": "pl0800_Jump_Front",
+   "frames": 66,
+   "fps": 60.0
+  },
+  "13": {
+   "mot_number": 1120,
+   "name": "pl0800_Jump_Front_Landing",
+   "frames": 80,
+   "fps": 60.0
+  },
+  "14": {
+   "mot_number": 1121,
+   "name": "pl0800_Jump_Vertical_Landing_U-body",
+   "frames": 41,
+   "fps": 60.0
+  },
+  "15": {
+   "mot_number": 1122,
+   "name": "pl0800_Jump_Vertical_Landing_D-body",
+   "frames": 100,
+   "fps": 60.0
+  },
+  "16": {
+   "mot_number": 1200,
+   "name": "pl0800_Jump_Back",
+   "frames": 66,
+   "fps": 60.0
+  },
+  "17": {
+   "mot_number": 1320,
+   "name": "pl0800_Jump_Stinger",
+   "frames": 72,
+   "fps": 60.0
+  },
+  "18": {
+   "mot_number": 1321,
+   "name": "pl0800_Jump_Stinger_Loop",
+   "frames": 40,
+   "fps": 60.0
+  },
+  "19": {
+   "mot_number": 1322,
+   "name": "pl0800_Jump_Stinger_Landing",
+   "frames": 100,
+   "fps": 60.0
+  },
+  "20": {
+   "mot_number": 1330,
+   "name": "pl0800_Jump_Grim_Trick",
+   "frames": 66,
+   "fps": 60.0
+  },
+  "21": {
+   "mot_number": 1340,
+   "name": "pl0800_Jump_Enemystep_Fly",
+   "frames": 13,
+   "fps": 60.0
+  },
+  "22": {
+   "mot_number": 1500,
+   "name": "pl0800_Jump_Wall_Vertical",
+   "frames": 14,
+   "fps": 60.0
+  },
+  "23": {
+   "mot_number": 1510,
+   "name": "pl0800_Jump_Wall_Back",
+   "frames": 4,
+   "fps": 60.0
+  },
+  "24": {
+   "mot_number": 1520,
+   "name": "pl0800_Jump_Wall_Right",
+   "frames": 14,
+   "fps": 60.0
+  },
+  "25": {
+   "mot_number": 1530,
+   "name": "pl0800_Jump_Wall_Left",
+   "frames": 14,
+   "fps": 60.0
+  },
+  "26": {
+   "mot_number": 1540,
+   "name": "pl0800_Jump_WallBack_Vertical",
+   "frames": 14,
+   "fps": 60.0
+  },
+  "27": {
+   "mot_number": 1550,
+   "name": "pl0800_Jump_WallBack_Front",
+   "frames": 14,
+   "fps": 60.0
+  },
+  "28": {
+   "mot_number": 1560,
+   "name": "pl0800_Jump_WallBack_Right",
+   "frames": 14,
+   "fps": 60.0
+  },
+  "29": {
+   "mot_number": 1570,
+   "name": "pl0800_Jump_WallBack_Left",
+   "frames": 14,
+   "fps": 60.0
+  },
+  "30": {
+   "mot_number": 1580,
+   "name": "pl0800_Jump_Wall_Back_2",
+   "frames": 9,
+   "fps": 60.0
+  },
+  "31": {
+   "mot_number": 2010,
+   "name": "pl0800_Evade_Left",
+   "frames": 92,
+   "fps": 60.0
+  },
+  "32": {
+   "mot_number": 2020,
+   "name": "pl0800_Evade_Right",
+   "frames": 92,
+   "fps": 60.0
+  },
+  "33": {
+   "mot_number": 2300,
+   "name": "pl0800_Evade_Low_F",
+   "frames": 80,
+   "fps": 60.0
+  },
+  "34": {
+   "mot_number": 2310,
+   "name": "pl0800_Evade_Low_L",
+   "frames": 70,
+   "fps": 60.0
+  },
+  "35": {
+   "mot_number": 2320,
+   "name": "pl0800_Evade_Low_R",
+   "frames": 70,
+   "fps": 60.0
+  },
+  "36": {
+   "mot_number": 2330,
+   "name": "pl0800_Evade_Low_B",
+   "frames": 80,
+   "fps": 60.0
+  },
+  "37": {
+   "mot_number": 3000,
+   "name": "pl0800_Jump_L",
+   "frames": 66,
+   "fps": 60.0
+  },
+  "38": {
+   "mot_number": 3100,
+   "name": "pl0800_Jump_R",
+   "frames": 66,
+   "fps": 60.0
+  },
+  "39": {
+   "mot_number": 5000,
+   "name": "pl0800_Trick_L_start",
+   "frames": 10,
+   "fps": 60.0
+  },
+  "40": {
+   "mot_number": 5001,
+   "name": "pl0800_Trick_L_Landing",
+   "frames": 40,
+   "fps": 60.0
+  },
+  "41": {
+   "mot_number": 5002,
+   "name": "pl0800_Trick_R_Start",
+   "frames": 10,
+   "fps": 60.0
+  },
+  "42": {
+   "mot_number": 5003,
+   "name": "pl0800_Trick_R_Landing",
+   "frames": 40,
+   "fps": 60.0
+  },
+  "43": {
+   "mot_number": 5010,
+   "name": "pl0800_Trick_Up",
+   "frames": 10,
+   "fps": 60.0
+  },
+  "44": {
+   "mot_number": 5020,
+   "name": "pl0800_Trick_Down",
+   "frames": 10,
+   "fps": 60.0
+  },
+  "45": {
+   "mot_number": 5030,
+   "name": "pl0800_Trick_Down_Air",
+   "frames": 10,
+   "fps": 60.0
+  },
+  "46": {
+   "mot_number": 5050,
+   "name": "pl0800_Trick_Down_Landing",
+   "frames": 51,
+   "fps": 60.0
+  },
+  "47": {
+   "mot_number": 5100,
+   "name": "pl0800_Trick_Start",
+   "frames": 10,
+   "fps": 60.0
+  },
+  "48": {
+   "mot_number": 5110,
+   "name": "pl0800_Trick_End",
+   "frames": 52,
+   "fps": 60.0
+  },
+  "49": {
+   "mot_number": 5120,
+   "name": "pl0800_Trick_End_Air",
+   "frames": 42,
+   "fps": 60.0
+  }
+ },
+ "pl0800_beowulf": {
+  "0": {
+   "mot_number": 0,
+   "name": "pl0800_BW_Idle_Battle",
+   "frames": 51,
+   "fps": 60.0
+  },
+  "1": {
+   "mot_number": 5,
+   "name": "pl0800_BW_Arm_Finger",
+   "frames": 1,
+   "fps": 60.0
+  },
+  "2": {
+   "mot_number": 10,
+   "name": "pl0800_Idle_Normal_to_BW_Idle_Battle",
+   "frames": 30,
+   "fps": 60.0
+  },
+  "3": {
+   "mot_number": 11,
+   "name": "pl0800_BW_Idle_Battle_to_Idle_Normal",
+   "frames": 30,
+   "fps": 60.0
+  },
+  "4": {
+   "mot_number": 100,
+   "name": "pl0800_BW_L_Straight",
+   "frames": 98,
+   "fps": 60.0
+  },
+  "5": {
+   "mot_number": 101,
+   "name": "pl0800_BW_L_Straight_Charge",
+   "frames": 92,
+   "fps": 60.0
+  },
+  "6": {
+   "mot_number": 102,
+   "name": "pl0800_BW_L_Straight_Pilebunker",
+   "frames": 97,
+   "fps": 60.0
+  },
+  "7": {
+   "mot_number": 110,
+   "name": "pl0800_BW_R_Hook",
+   "frames": 82,
+   "fps": 60.0
+  },
+  "8": {
+   "mot_number": 111,
+   "name": "pl0800_BW_R_Hook_Charge",
+   "frames": 92,
+   "fps": 60.0
+  },
+  "9": {
+   "mot_number": 112,
+   "name": "pl0800_BW_R_Hook_Pilebunker",
+   "frames": 87,
+   "fps": 60.0
+  },
+  "10": {
+   "mot_number": 120,
+   "name": "pl0800_BW_Tornadokick",
+   "frames": 96,
+   "fps": 60.0
+  },
+  "11": {
+   "mot_number": 121,
+   "name": "pl0800_BW_Tornadokick_Charge",
+   "frames": 92,
+   "fps": 60.0
+  },
+  "12": {
+   "mot_number": 130,
+   "name": "pl0800_BW_Continuouskick",
+   "frames": 118,
+   "fps": 60.0
+  },
+  "13": {
+   "mot_number": 131,
+   "name": "pl0800_BW_Continuouskick_Charge",
+   "frames": 92,
+   "fps": 60.0
+  },
+  "14": {
+   "mot_number": 140,
+   "name": "pl0800_BW_R_Straight_Sway_Back",
+   "frames": 22,
+   "fps": 60.0
+  },
+  "15": {
+   "mot_number": 141,
+   "name": "pl0800_BW_R_Straight_Charge",
+   "frames": 94,
+   "fps": 60.0
+  },
+  "16": {
+   "mot_number": 142,
+   "name": "pl0800_BW_R_Straight_Start",
+   "frames": 5,
+   "fps": 60.0
+  },
+  "17": {
+   "mot_number": 143,
+   "name": "pl0800_BW_R_Straight_Loop",
+   "frames": 8,
+   "fps": 60.0
+  },
+  "18": {
+   "mot_number": 144,
+   "name": "pl0800_BW_R_Straight_Finish",
+   "frames": 85,
+   "fps": 60.0
+  },
+  "19": {
+   "mot_number": 150,
+   "name": "pl0800_BW_Backwardkick_DT",
+   "frames": 180,
+   "fps": 60.0
+  },
+  "20": {
+   "mot_number": 151,
+   "name": "pl0800_BW_Backwardkick_Charge_DT",
+   "frames": 34,
+   "fps": 60.0
+  },
+  "21": {
+   "mot_number": 160,
+   "name": "pl0800_BW_Shouldertackle_DT",
+   "frames": 150,
+   "fps": 60.0
+  },
+  "22": {
+   "mot_number": 161,
+   "name": "pl0800_BW_Shouldertackle_Charge_DT",
+   "frames": 34,
+   "fps": 60.0
+  },
+  "23": {
+   "mot_number": 200,
+   "name": "pl0800_BW_Starfall",
+   "frames": 25,
+   "fps": 60.0
+  },
+  "24": {
+   "mot_number": 201,
+   "name": "pl0800_BW_Starfall_Landing",
+   "frames": 47,
+   "fps": 60.0
+  },
+  "25": {
+   "mot_number": 250,
+   "name": "pl0800_BW_Starfall_Reflection_Start",
+   "frames": 30,
+   "fps": 60.0
+  },
+  "26": {
+   "mot_number": 251,
+   "name": "pl0800_BW_Starfall_Reflection_End",
+   "frames": 30,
+   "fps": 60.0
+  },
+  "27": {
+   "mot_number": 300,
+   "name": "pl0800_BW_Kick13",
+   "frames": 120,
+   "fps": 60.0
+  },
+  "28": {
+   "mot_number": 310,
+   "name": "pl0800_BW_Kick13_DT",
+   "frames": 180,
+   "fps": 60.0
+  },
+  "29": {
+   "mot_number": 320,
+   "name": "pl0800_BW_Kick13_Finish",
+   "frames": 86,
+   "fps": 60.0
+  },
+  "30": {
+   "mot_number": 400,
+   "name": "pl0800_BW_Flash",
+   "frames": 51,
+   "fps": 60.0
+  },
+  "31": {
+   "mot_number": 401,
+   "name": "pl0800_BW_Flash_Front",
+   "frames": 51,
+   "fps": 60.0
+  },
+  "32": {
+   "mot_number": 402,
+   "name": "pl0800_BW_Flash_Back",
+   "frames": 51,
+   "fps": 60.0
+  },
+  "33": {
+   "mot_number": 500,
+   "name": "pl0800_BW_Lunarphase_Start",
+   "frames": 24,
+   "fps": 60.0
+  },
+  "34": {
+   "mot_number": 501,
+   "name": "pl0800_BW_Lunarphase_Loop",
+   "frames": 11,
+   "fps": 60.0
+  },
+  "35": {
+   "mot_number": 502,
+   "name": "pl0800_BW_Lunarphase_Loop_DT",
+   "frames": 15,
+   "fps": 60.0
+  },
+  "36": {
+   "mot_number": 503,
+   "name": "pl0800_BW_Lunarphase_Finish",
+   "frames": 31,
+   "fps": 60.0
+  },
+  "37": {
+   "mot_number": 504,
+   "name": "pl0800_BW_Lunarphase_Landing",
+   "frames": 55,
+   "fps": 60.0
+  },
+  "38": {
+   "mot_number": 510,
+   "name": "pl0800_BW_Air_Lunarphase_Finish",
+   "frames": 19,
+   "fps": 60.0
+  },
+  "39": {
+   "mot_number": 600,
+   "name": "pl0800_BW_Beastupper",
+   "frames": 99,
+   "fps": 60.0
+  },
+  "40": {
+   "mot_number": 601,
+   "name": "pl0800_BW_Beastupper_Charge",
+   "frames": 92,
+   "fps": 60.0
+  },
+  "41": {
+   "mot_number": 610,
+   "name": "pl0800_BW_Risingdragon",
+   "frames": 33,
+   "fps": 60.0
+  },
+  "42": {
+   "mot_number": 611,
+   "name": "pl0800_BW_Risingdragon_Landing",
+   "frames": 13,
+   "fps": 60.0
+  },
+  "43": {
+   "mot_number": 620,
+   "name": "pl0800_BW_Dragonbreaker",
+   "frames": 46,
+   "fps": 60.0
+  },
+  "44": {
+   "mot_number": 1000,
+   "name": "pl0800_BW_Inferno",
+   "frames": 390,
+   "fps": 60.0
+  },
+  "45": {
+   "mot_number": 9000,
+   "name": "pl0800_BW_Repelled",
+   "frames": 100,
+   "fps": 60.0
+  },
+  "46": {
+   "mot_number": 9010,
+   "name": "pl0800_BW_Air_Repelled",
+   "frames": 51,
+   "fps": 60.0
+  }
+ },
+ "pl0800_damage": {
+  "0": {
+   "mot_number": 0,
+   "name": "pl0800_Damage_Common",
+   "frames": 51,
+   "fps": 60.0
+  },
+  "1": {
+   "mot_number": 10,
+   "name": "pl0800_Damage_Combo",
+   "frames": 90,
+   "fps": 60.0
+  },
+  "2": {
+   "mot_number": 15,
+   "name": "pl0800_Damage_TOKUDAI",
+   "frames": 181,
+   "fps": 60.0
+  },
+  "3": {
+   "mot_number": 20,
+   "name": "pl0800_Damage_Air-Combo_Fly",
+   "frames": 31,
+   "fps": 60.0
+  },
+  "4": {
+   "mot_number": 200,
+   "name": "pl0800_Damage_Supine_Start",
+   "frames": 50,
+   "fps": 60.0
+  },
+  "5": {
+   "mot_number": 210,
+   "name": "pl0800_Damage_Supine_Fall_Fly_Loop",
+   "frames": 40,
+   "fps": 60.0
+  },
+  "6": {
+   "mot_number": 300,
+   "name": "pl0800_Damage_WindPressure_Small_Start",
+   "frames": 12,
+   "fps": 60.0
+  },
+  "7": {
+   "mot_number": 301,
+   "name": "pl0800_Damage_WindPressure_Small_U-Body",
+   "frames": 61,
+   "fps": 60.0
+  },
+  "8": {
+   "mot_number": 302,
+   "name": "pl0800_Damage_WindPressure_Small_End",
+   "frames": 39,
+   "fps": 60.0
+  },
+  "9": {
+   "mot_number": 310,
+   "name": "pl0800_Damage_WindPressure_Big_Start",
+   "frames": 26,
+   "fps": 60.0
+  },
+  "10": {
+   "mot_number": 311,
+   "name": "pl0800_Damage_Windpressure_Big_End",
+   "frames": 30,
+   "fps": 60.0
+  },
+  "11": {
+   "mot_number": 320,
+   "name": "pl0800_Damage_Air-WindPressure_Big_Fly",
+   "frames": 26,
+   "fps": 60.0
+  },
+  "12": {
+   "mot_number": 400,
+   "name": "pl0800_Damage_Frozen_Revival",
+   "frames": 61,
+   "fps": 60.0
+  },
+  "13": {
+   "mot_number": 410,
+   "name": "pl0800_Damage_Air-Frozen_Revival",
+   "frames": 61,
+   "fps": 60.0
+  },
+  "14": {
+   "mot_number": 500,
+   "name": "pl0800_Damage_Away_Fly",
+   "frames": 70,
+   "fps": 60.0
+  },
+  "15": {
+   "mot_number": 501,
+   "name": "pl0800_Damage_Away_Ground",
+   "frames": 85,
+   "fps": 60.0
+  },
+  "16": {
+   "mot_number": 502,
+   "name": "pl0800_Damage_Away_Fly",
+   "frames": 70,
+   "fps": 60.0
+  },
+  "17": {
+   "mot_number": 503,
+   "name": "pl0800_Damage_Away_S_Fly",
+   "frames": 65,
+   "fps": 60.0
+  },
+  "18": {
+   "mot_number": 510,
+   "name": "pl0800_Damage_Away_GetUp",
+   "frames": 261,
+   "fps": 60.0
+  },
+  "19": {
+   "mot_number": 600,
+   "name": "pl0800_Damage_Away_Death_Fly",
+   "frames": 12,
+   "fps": 60.0
+  },
+  "20": {
+   "mot_number": 601,
+   "name": "pl0800_Damage_Away_Death_Ground",
+   "frames": 70,
+   "fps": 60.0
+  },
+  "21": {
+   "mot_number": 620,
+   "name": "pl0800_Damage_Away_Death_toKneel_Down",
+   "frames": 256,
+   "fps": 60.0
+  },
+  "22": {
+   "mot_number": 700,
+   "name": "pl0800_Damage_Death",
+   "frames": 155,
+   "fps": 60.0
+  },
+  "23": {
+   "mot_number": 800,
+   "name": "pl0800_Damage_Kneel_Down_Start",
+   "frames": 262,
+   "fps": 60.0
+  },
+  "24": {
+   "mot_number": 810,
+   "name": "pl0800_Damage_Kneel_Down_Loop",
+   "frames": 208,
+   "fps": 60.0
+  },
+  "25": {
+   "mot_number": 820,
+   "name": "pl0800_Damage_Kneel_Down_Continue",
+   "frames": 300,
+   "fps": 60.0
+  },
+  "26": {
+   "mot_number": 830,
+   "name": "pl0800_Damage_Kneel_Down_GameOver",
+   "frames": 272,
+   "fps": 60.0
+  },
+  "27": {
+   "mot_number": 900,
+   "name": "pl0800_Damage_Stun_Start",
+   "frames": 80,
+   "fps": 60.0
+  },
+  "28": {
+   "mot_number": 901,
+   "name": "pl0800_Damage_Away_Ground_to_Stun",
+   "frames": 194,
+   "fps": 60.0
+  },
+  "29": {
+   "mot_number": 910,
+   "name": "pl0800_Damage_Stun_Loop",
+   "frames": 280,
+   "fps": 60.0
+  },
+  "30": {
+   "mot_number": 920,
+   "name": "pl0800_Damage_Stun_End",
+   "frames": 200,
+   "fps": 60.0
+  },
+  "31": {
+   "mot_number": 1000,
+   "name": "pl0800_Damage_Slam_Down_Start",
+   "frames": 6,
+   "fps": 60.0
+  },
+  "32": {
+   "mot_number": 1001,
+   "name": "pl0800_Damage_Slam_Down_Ground",
+   "frames": 84,
+   "fps": 60.0
+  },
+  "33": {
+   "mot_number": 1020,
+   "name": "pl0800_Damage_Slam_Down_GetUp",
+   "frames": 81,
+   "fps": 60.0
+  },
+  "34": {
+   "mot_number": 1100,
+   "name": "pl0800_Damage_Earthquake_Start",
+   "frames": 120,
+   "fps": 60.0
+  },
+  "35": {
+   "mot_number": 1110,
+   "name": "pl0800_Damage_Earthquake_Loop",
+   "frames": 150,
+   "fps": 60.0
+  },
+  "36": {
+   "mot_number": 1120,
+   "name": "pl0800_Damage_Earthquake_End",
+   "frames": 120,
+   "fps": 60.0
+  },
+  "37": {
+   "mot_number": 1200,
+   "name": "pl0800_Damage_Inhale Ground",
+   "frames": 60,
+   "fps": 60.0
+  },
+  "38": {
+   "mot_number": 1210,
+   "name": "pl0800_Damage_Inhale Ground_Getup",
+   "frames": 120,
+   "fps": 60.0
+  },
+  "39": {
+   "mot_number": 1220,
+   "name": "pl0800_Damage_Inhale Air_Start",
+   "frames": 75,
+   "fps": 60.0
+  },
+  "40": {
+   "mot_number": 1230,
+   "name": "pl0800_Damage_Inhale Air_Loop",
+   "frames": 43,
+   "fps": 60.0
+  },
+  "41": {
+   "mot_number": 1300,
+   "name": "pl0800_Damage_Vergil_Throw_Stand_Up",
+   "frames": 100,
+   "fps": 60.0
+  },
+  "42": {
+   "mot_number": 1400,
+   "name": "pl0800_Damage_Collapse",
+   "frames": 155,
+   "fps": 60.0
+  },
+  "43": {
+   "mot_number": 1500,
+   "name": "pl0800_YMT_Guard_A_Loop",
+   "frames": 26,
+   "fps": 60.0
+  },
+  "44": {
+   "mot_number": 1501,
+   "name": "pl0800_YMT_Guard_A_End",
+   "frames": 30,
+   "fps": 60.0
+  },
+  "45": {
+   "mot_number": 1510,
+   "name": "pl0800_YMT_Guard_A_Loop_Air",
+   "frames": 26,
+   "fps": 60.0
+  },
+  "46": {
+   "mot_number": 1511,
+   "name": "pl0800_YMT_Guard_A_End_Air",
+   "frames": 30,
+   "fps": 60.0
+  },
+  "47": {
+   "mot_number": 1550,
+   "name": "pl0800_YMT_Guard_B_Loop",
+   "frames": 18,
+   "fps": 60.0
+  },
+  "48": {
+   "mot_number": 1551,
+   "name": "pl0800_YMT_Guard_B_End",
+   "frames": 45,
+   "fps": 60.0
+  },
+  "49": {
+   "mot_number": 1560,
+   "name": "pl0800_YMT_Guard_B_Loop_Air",
+   "frames": 18,
+   "fps": 60.0
+  },
+  "50": {
+   "mot_number": 1561,
+   "name": "pl0800_YMT_Guard_B_End_Air",
+   "frames": 38,
+   "fps": 60.0
+  },
+  "51": {
+   "mot_number": 1600,
+   "name": "pl0800_BW_Guard_A_Loop",
+   "frames": 26,
+   "fps": 60.0
+  },
+  "52": {
+   "mot_number": 1601,
+   "name": "pl0800_BW_Guard_A_End",
+   "frames": 30,
+   "fps": 60.0
+  },
+  "53": {
+   "mot_number": 1610,
+   "name": "pl0800_BW_Guard_A_Loop_Air",
+   "frames": 26,
+   "fps": 60.0
+  },
+  "54": {
+   "mot_number": 1611,
+   "name": "pl0800_BW_Guard_A_End_Air",
+   "frames": 30,
+   "fps": 60.0
+  },
+  "55": {
+   "mot_number": 1650,
+   "name": "pl0800_BW_Guard_B_Loop",
+   "frames": 18,
+   "fps": 60.0
+  },
+  "56": {
+   "mot_number": 1651,
+   "name": "pl0800_BW_Guard_B_End",
+   "frames": 45,
+   "fps": 60.0
+  },
+  "57": {
+   "mot_number": 1660,
+   "name": "pl0800_BW_Guard_B_Loop_Air",
+   "frames": 18,
+   "fps": 60.0
+  },
+  "58": {
+   "mot_number": 1661,
+   "name": "pl0800_BW_Guard_B_End_Air",
+   "frames": 38,
+   "fps": 60.0
+  }
+ },
+ "pl0800_ev01": {
+  "0": {
+   "mot_number": 100,
+   "name": "pl0800_nhb_get",
+   "frames": 275,
+   "fps": 60.0
+  },
+  "1": {
+   "mot_number": 110,
+   "name": "pl0800_nhb_use",
+   "frames": 450,
+   "fps": 60.0
+  },
+  "2": {
+   "mot_number": 2000,
+   "name": "pl0800_ev01_c001",
+   "frames": 500,
+   "fps": 60.0
+  }
+ },
+ "pl0800_forceedge": {
+  "0": {
+   "mot_number": 0,
+   "name": "pl0800_FE_Idle_Battle",
+   "frames": 120,
+   "fps": 60.0
+  },
+  "1": {
+   "mot_number": 10,
+   "name": "pl0800_Idle_Normal_to_FE_Idle_Battle",
+   "frames": 30,
+   "fps": 60.0
+  },
+  "2": {
+   "mot_number": 11,
+   "name": "pl0800_FE_Idle_Battle_to_Idle_Normal",
+   "frames": 30,
+   "fps": 60.0
+  },
+  "3": {
+   "mot_number": 100,
+   "name": "pl0800_FE_ComboA_1",
+   "frames": 136,
+   "fps": 60.0
+  },
+  "4": {
+   "mot_number": 101,
+   "name": "pl0800_FE_ComboA_2",
+   "frames": 133,
+   "fps": 60.0
+  },
+  "5": {
+   "mot_number": 102,
+   "name": "pl0800_FE_ComboA_3",
+   "frames": 108,
+   "fps": 60.0
+  },
+  "6": {
+   "mot_number": 110,
+   "name": "pl0800_FE_ComboB_1",
+   "frames": 204,
+   "fps": 60.0
+  },
+  "7": {
+   "mot_number": 111,
+   "name": "pl0800_FE_ComboB_2_Start",
+   "frames": 44,
+   "fps": 60.0
+  },
+  "8": {
+   "mot_number": 112,
+   "name": "pl0800_FE_ComboB_2_Loop",
+   "frames": 23,
+   "fps": 60.0
+  },
+  "9": {
+   "mot_number": 113,
+   "name": "pl0800_FE_ComboB_2_Finish",
+   "frames": 173,
+   "fps": 60.0
+  },
+  "10": {
+   "mot_number": 114,
+   "name": "pl0800_FE_ComboB_3_Start",
+   "frames": 25,
+   "fps": 60.0
+  },
+  "11": {
+   "mot_number": 115,
+   "name": "pl0800_FE_ComboB_3_Loop",
+   "frames": 12,
+   "fps": 60.0
+  },
+  "12": {
+   "mot_number": 116,
+   "name": "pl0800_FE_ComboB_3_Finish",
+   "frames": 318,
+   "fps": 60.0
+  },
+  "13": {
+   "mot_number": 150,
+   "name": "pl0800_FE_ComboC_DT",
+   "frames": 116,
+   "fps": 60.0
+  },
+  "14": {
+   "mot_number": 200,
+   "name": "pl0800_FE_Hightime",
+   "frames": 64,
+   "fps": 60.0
+  },
+  "15": {
+   "mot_number": 201,
+   "name": "pl0800_FE_Hightime_Jump",
+   "frames": 24,
+   "fps": 60.0
+  },
+  "16": {
+   "mot_number": 300,
+   "name": "pl0800_FE_Helmbreaker_Start",
+   "frames": 18,
+   "fps": 60.0
+  },
+  "17": {
+   "mot_number": 301,
+   "name": "pl0800_FE_Helmbreaker_Loop",
+   "frames": 1,
+   "fps": 60.0
+  },
+  "18": {
+   "mot_number": 302,
+   "name": "pl0800_FE_Helmbreaker_Finish",
+   "frames": 62,
+   "fps": 60.0
+  },
+  "19": {
+   "mot_number": 400,
+   "name": "pl0800_FE_Roundtrip",
+   "frames": 125,
+   "fps": 60.0
+  },
+  "20": {
+   "mot_number": 410,
+   "name": "pl0800_FE_Roundtrip_Return",
+   "frames": 65,
+   "fps": 60.0
+  },
+  "21": {
+   "mot_number": 450,
+   "name": "pl0800_FE_Air_Roundtrip",
+   "frames": 63,
+   "fps": 60.0
+  },
+  "22": {
+   "mot_number": 451,
+   "name": "pl0800_FE_Air_Roundtrip_Return",
+   "frames": 65,
+   "fps": 60.0
+  },
+  "23": {
+   "mot_number": 500,
+   "name": "pl0800_FE_Stinger_Start",
+   "frames": 10,
+   "fps": 60.0
+  },
+  "24": {
+   "mot_number": 501,
+   "name": "pl0800_FE_Stinger_Loop",
+   "frames": 8,
+   "fps": 60.0
+  },
+  "25": {
+   "mot_number": 502,
+   "name": "pl0800_FE_Stinger_Finish",
+   "frames": 79,
+   "fps": 60.0
+  },
+  "26": {
+   "mot_number": 550,
+   "name": "pl0800_FE_Millionstab_Start",
+   "frames": 24,
+   "fps": 60.0
+  },
+  "27": {
+   "mot_number": 551,
+   "name": "pl0800_FE_Millionstab_Loop",
+   "frames": 16,
+   "fps": 60.0
+  },
+  "28": {
+   "mot_number": 552,
+   "name": "pl0800_FE_Millionstab_Finish",
+   "frames": 116,
+   "fps": 60.0
+  },
+  "29": {
+   "mot_number": 600,
+   "name": "pl0800_FE_Air_Stinger_Start",
+   "frames": 10,
+   "fps": 60.0
+  },
+  "30": {
+   "mot_number": 601,
+   "name": "pl0800_FE_Air_Stinger_Loop",
+   "frames": 8,
+   "fps": 60.0
+  },
+  "31": {
+   "mot_number": 602,
+   "name": "pl0800_FE_Air_Stinger_Finish",
+   "frames": 40,
+   "fps": 60.0
+  },
+  "32": {
+   "mot_number": 700,
+   "name": "pl0800_FE_Drive",
+   "frames": 148,
+   "fps": 60.0
+  },
+  "33": {
+   "mot_number": 701,
+   "name": "pl0800_FE_OverDrive_Start",
+   "frames": 84,
+   "fps": 60.0
+  },
+  "34": {
+   "mot_number": 702,
+   "name": "pl0800_FE_OverDrive_Loop",
+   "frames": 83,
+   "fps": 60.0
+  },
+  "35": {
+   "mot_number": 703,
+   "name": "pl0800_FE_OverDrive_Finish",
+   "frames": 131,
+   "fps": 60.0
+  },
+  "36": {
+   "mot_number": 1000,
+   "name": "pl0800_FE_Stinger_Start_DT",
+   "frames": 120,
+   "fps": 60.0
+  },
+  "37": {
+   "mot_number": 1001,
+   "name": "pl0800_FE_Stinger_Loop_DT",
+   "frames": 12,
+   "fps": 60.0
+  },
+  "38": {
+   "mot_number": 1002,
+   "name": "pl0800_FE_Stinger_Finish_DT",
+   "frames": 225,
+   "fps": 60.0
+  },
+  "39": {
+   "mot_number": 3010,
+   "name": "pl0800_FE_Noutou_ArmOnly",
+   "frames": 50,
+   "fps": 60.0
+  },
+  "40": {
+   "mot_number": 9000,
+   "name": "pl0800_FE_Repelled",
+   "frames": 100,
+   "fps": 60.0
+  },
+  "41": {
+   "mot_number": 9010,
+   "name": "pl0800_FE_Air_Repelled",
+   "frames": 101,
+   "fps": 60.0
+  }
+ },
+ "pl0800_move": {
+  "0": {
+   "mot_number": 0,
+   "name": "pl0800_Walk_Loop",
+   "frames": 64,
+   "fps": 60.0
+  },
+  "1": {
+   "mot_number": 10,
+   "name": "pl0800_Walk_Start",
+   "frames": 34,
+   "fps": 60.0
+  },
+  "2": {
+   "mot_number": 11,
+   "name": "pl0800_Walk_Start_90_L",
+   "frames": 34,
+   "fps": 60.0
+  },
+  "3": {
+   "mot_number": 12,
+   "name": "pl0800_Walk_Start_180_L",
+   "frames": 34,
+   "fps": 60.0
+  },
+  "4": {
+   "mot_number": 13,
+   "name": "pl0800_Walk_Start_0_R",
+   "frames": 34,
+   "fps": 60.0
+  },
+  "5": {
+   "mot_number": 14,
+   "name": "pl0800_Walk_Start_270_R",
+   "frames": 34,
+   "fps": 60.0
+  },
+  "6": {
+   "mot_number": 15,
+   "name": "pl0800_Walk_Start_180",
+   "frames": 34,
+   "fps": 60.0
+  },
+  "7": {
+   "mot_number": 20,
+   "name": "pl0800_Walk_Stop",
+   "frames": 92,
+   "fps": 60.0
+  },
+  "8": {
+   "mot_number": 30,
+   "name": "pl0800_Walk_Turn_180",
+   "frames": 39,
+   "fps": 60.0
+  },
+  "9": {
+   "mot_number": 40,
+   "name": "pl0800_Walk_Turn_180_L",
+   "frames": 39,
+   "fps": 60.0
+  },
+  "10": {
+   "mot_number": 60,
+   "name": "pl0800_Walk_Start_180",
+   "frames": 34,
+   "fps": 60.0
+  },
+  "11": {
+   "mot_number": 1000,
+   "name": "pl0800_Run_Loop",
+   "frames": 34,
+   "fps": 60.0
+  },
+  "12": {
+   "mot_number": 1010,
+   "name": "pl0800_Run_Start",
+   "frames": 29,
+   "fps": 60.0
+  },
+  "13": {
+   "mot_number": 1011,
+   "name": "pl0800_Run_Start_90",
+   "frames": 29,
+   "fps": 60.0
+  },
+  "14": {
+   "mot_number": 1012,
+   "name": "pl0800_Run_Start_180_L",
+   "frames": 29,
+   "fps": 60.0
+  },
+  "15": {
+   "mot_number": 1013,
+   "name": "pl0800_Run_Start_0R",
+   "frames": 29,
+   "fps": 60.0
+  },
+  "16": {
+   "mot_number": 1014,
+   "name": "pl0800_Run_Start_270",
+   "frames": 29,
+   "fps": 60.0
+  },
+  "17": {
+   "mot_number": 1015,
+   "name": "pl0800_Run_Start_180",
+   "frames": 29,
+   "fps": 60.0
+  },
+  "18": {
+   "mot_number": 1020,
+   "name": "pl0800_Run_Stop",
+   "frames": 88,
+   "fps": 60.0
+  },
+  "19": {
+   "mot_number": 1021,
+   "name": "pl0800_Run_Start_0R",
+   "frames": 29,
+   "fps": 60.0
+  },
+  "20": {
+   "mot_number": 1030,
+   "name": "pl0800_Run_Turn_180",
+   "frames": 26,
+   "fps": 60.0
+  },
+  "21": {
+   "mot_number": 1040,
+   "name": "pl0800_Run_Turn_180_L",
+   "frames": 26,
+   "fps": 60.0
+  },
+  "22": {
+   "mot_number": 1070,
+   "name": "pl0800_Run_Boost_Loop",
+   "frames": 34,
+   "fps": 60.0
+  },
+  "23": {
+   "mot_number": 1080,
+   "name": "pl0800_Run_Uphill_Loop",
+   "frames": 36,
+   "fps": 60.0
+  },
+  "24": {
+   "mot_number": 1090,
+   "name": "pl0800_Run_Downhill_Loop",
+   "frames": 32,
+   "fps": 60.0
+  },
+  "25": {
+   "mot_number": 1130,
+   "name": "pl0800_Run_Bank_Switch_L",
+   "frames": 16,
+   "fps": 60.0
+  },
+  "26": {
+   "mot_number": 1230,
+   "name": "pl0800_Run_Bank_Switch_R",
+   "frames": 16,
+   "fps": 60.0
+  },
+  "27": {
+   "mot_number": 1990,
+   "name": "pl0800_Walk_Hand_Loop",
+   "frames": 64,
+   "fps": 60.0
+  },
+  "28": {
+   "mot_number": 1991,
+   "name": "pl0800_Run_Hand_Loop",
+   "frames": 34,
+   "fps": 60.0
+  },
+  "29": {
+   "mot_number": 2000,
+   "name": "pl0800_Dash_Loop",
+   "frames": 28,
+   "fps": 60.0
+  },
+  "30": {
+   "mot_number": 2020,
+   "name": "pl0800_Dash_Stop",
+   "frames": 160,
+   "fps": 60.0
+  },
+  "31": {
+   "mot_number": 2030,
+   "name": "pl0800_Dash_180",
+   "frames": 56,
+   "fps": 60.0
+  },
+  "32": {
+   "mot_number": 2500,
+   "name": "pl0800_Jog_Loop",
+   "frames": 46,
+   "fps": 60.0
+  },
+  "33": {
+   "mot_number": 2520,
+   "name": "pl0800_Jog_Stop",
+   "frames": 94,
+   "fps": 60.0
+  },
+  "34": {
+   "mot_number": 2530,
+   "name": "pl0800_Jog_Turn_180",
+   "frames": 35,
+   "fps": 60.0
+  },
+  "35": {
+   "mot_number": 2540,
+   "name": "pl0800_Jog_Turn_180_L",
+   "frames": 35,
+   "fps": 60.0
+  },
+  "36": {
+   "mot_number": 2560,
+   "name": "pl0800_Jog_Start_180",
+   "frames": 31,
+   "fps": 60.0
+  },
+  "37": {
+   "mot_number": 3000,
+   "name": "pl0800_Strafe_0_FL_Loop",
+   "frames": 56,
+   "fps": 60.0
+  },
+  "38": {
+   "mot_number": 3110,
+   "name": "pl0800_Strafe_90_FR_Loop",
+   "frames": 56,
+   "fps": 60.0
+  },
+  "39": {
+   "mot_number": 3150,
+   "name": "pl0800_Strafe_90_BL_Loop",
+   "frames": 56,
+   "fps": 60.0
+  },
+  "40": {
+   "mot_number": 3250,
+   "name": "pl0800_Strafe_180_BL_Loop",
+   "frames": 56,
+   "fps": 60.0
+  },
+  "41": {
+   "mot_number": 3300,
+   "name": "pl0800_Strafe_270_FL_Loop",
+   "frames": 56,
+   "fps": 60.0
+  },
+  "42": {
+   "mot_number": 3360,
+   "name": "pl0800_Strafe_270_BR_Loop",
+   "frames": 56,
+   "fps": 60.0
+  },
+  "43": {
+   "mot_number": 3410,
+   "name": "pl0800_Strafe_150_FR_Loop",
+   "frames": 56,
+   "fps": 60.0
+  },
+  "44": {
+   "mot_number": 3500,
+   "name": "pl0800_Strafe_210_FL_Loop",
+   "frames": 56,
+   "fps": 60.0
+  },
+  "45": {
+   "mot_number": 3650,
+   "name": "pl0800_Strafe_30_BL_Loop",
+   "frames": 56,
+   "fps": 60.0
+  },
+  "46": {
+   "mot_number": 3710,
+   "name": "pl0800_Strafe_Swiitch_0_B",
+   "frames": 19,
+   "fps": 60.0
+  },
+  "47": {
+   "mot_number": 3760,
+   "name": "pl0800_Strafe_330_BR_Loop",
+   "frames": 56,
+   "fps": 60.0
+  },
+  "48": {
+   "mot_number": 8000,
+   "name": "pl0800_Turn_Spot_180_L",
+   "frames": 54,
+   "fps": 60.0
+  },
+  "49": {
+   "mot_number": 8010,
+   "name": "pl0800_Turn_Spot_180_R",
+   "frames": 54,
+   "fps": 60.0
+  },
+  "50": {
+   "mot_number": 8900,
+   "name": "pl0800_Wall_Stop",
+   "frames": 92,
+   "fps": 60.0
+  },
+  "51": {
+   "mot_number": 9000,
+   "name": "pl0800_Wall_Stop",
+   "frames": 92,
+   "fps": 60.0
+  },
+  "52": {
+   "mot_number": 9010,
+   "name": "pl0800_Cliff_stop",
+   "frames": 130,
+   "fps": 60.0
+  }
+ },
+ "pl0800_special": {
+  "0": {
+   "mot_number": 0,
+   "name": "pl0800_DT_Start",
+   "frames": 80,
+   "fps": 60.0
+  },
+  "1": {
+   "mot_number": 10,
+   "name": "pl0800_DT_End",
+   "frames": 75,
+   "fps": 60.0
+  },
+  "2": {
+   "mot_number": 200,
+   "name": "pl0800_DT_Jump_Fly",
+   "frames": 80,
+   "fps": 60.0
+  },
+  "3": {
+   "mot_number": 300,
+   "name": "pl0800_Doppelgenger",
+   "frames": 138,
+   "fps": 60.0
+  },
+  "4": {
+   "mot_number": 310,
+   "name": "pl0800_Doppelgenger_Air",
+   "frames": 138,
+   "fps": 60.0
+  },
+  "5": {
+   "mot_number": 400,
+   "name": "pl0800_Doppelgenger_Appear",
+   "frames": 80,
+   "fps": 60.0
+  },
+  "6": {
+   "mot_number": 410,
+   "name": "pl0800_Doppelgenger_Appear_Air",
+   "frames": 80,
+   "fps": 60.0
+  },
+  "7": {
+   "mot_number": 500,
+   "name": "pl0800_Vmode_Start",
+   "frames": 350,
+   "fps": 60.0
+  },
+  "8": {
+   "mot_number": 501,
+   "name": "pl0800_Vmode_Loop",
+   "frames": 265,
+   "fps": 60.0
+  },
+  "9": {
+   "mot_number": 502,
+   "name": "pl0800_Vmode_End",
+   "frames": 200,
+   "fps": 60.0
+  },
+  "10": {
+   "mot_number": 510,
+   "name": "pl0800_Vmode_Start_Air",
+   "frames": 150,
+   "fps": 60.0
+  },
+  "11": {
+   "mot_number": 511,
+   "name": "pl0800_Vmode_Landing",
+   "frames": 180,
+   "fps": 60.0
+  },
+  "12": {
+   "mot_number": 1010,
+   "name": "pl0800_Provoke_1",
+   "frames": 490,
+   "fps": 60.0
+  },
+  "13": {
+   "mot_number": 1020,
+   "name": "pl0800_Provoke_2",
+   "frames": 386,
+   "fps": 60.0
+  },
+  "14": {
+   "mot_number": 1030,
+   "name": "pl0800_Provoke_3",
+   "frames": 540,
+   "fps": 60.0
+  },
+  "15": {
+   "mot_number": 1040,
+   "name": "pl0800_Provoke_4",
+   "frames": 425,
+   "fps": 60.0
+  },
+  "16": {
+   "mot_number": 1050,
+   "name": "pl0800_Provoke_5",
+   "frames": 380,
+   "fps": 60.0
+  },
+  "17": {
+   "mot_number": 1060,
+   "name": "pl0800_Provoke_6",
+   "frames": 457,
+   "fps": 60.0
+  },
+  "18": {
+   "mot_number": 1070,
+   "name": "pl0800_Provoke_7",
+   "frames": 457,
+   "fps": 60.0
+  },
+  "19": {
+   "mot_number": 1080,
+   "name": "pl0800_Provoke_8",
+   "frames": 660,
+   "fps": 60.0
+  },
+  "20": {
+   "mot_number": 1090,
+   "name": "pl0800_Provoke_9",
+   "frames": 480,
+   "fps": 60.0
+  },
+  "21": {
+   "mot_number": 1100,
+   "name": "pl0800_Provoke_10",
+   "frames": 510,
+   "fps": 60.0
+  },
+  "22": {
+   "mot_number": 1110,
+   "name": "pl0800_Provoke_11",
+   "frames": 540,
+   "fps": 60.0
+  },
+  "23": {
+   "mot_number": 1120,
+   "name": "pl0800_Provoke_12",
+   "frames": 1980,
+   "fps": 60.0
+  },
+  "24": {
+   "mot_number": 1130,
+   "name": "pl0800_Provoke_13",
+   "frames": 300,
+   "fps": 60.0
+  },
+  "25": {
+   "mot_number": 1140,
+   "name": "pl0800_Provoke_14",
+   "frames": 2220,
+   "fps": 60.0
+  },
+  "26": {
+   "mot_number": 1180,
+   "name": "pl0800_Provoke_BP",
+   "frames": 990,
+   "fps": 60.0
+  },
+  "27": {
+   "mot_number": 1200,
+   "name": "pl0800_Provoke_1_Air",
+   "frames": 100,
+   "fps": 60.0
+  },
+  "28": {
+   "mot_number": 1250,
+   "name": "pl0800_Provoke_2_Air",
+   "frames": 63,
+   "fps": 60.0
+  },
+  "29": {
+   "mot_number": 1300,
+   "name": "pl0800_Provoke_Lockon_1",
+   "frames": 400,
+   "fps": 60.0
+  },
+  "30": {
+   "mot_number": 2120,
+   "name": "pl0800_Provoke_12_Doppelgenger",
+   "frames": 1980,
+   "fps": 60.0
+  }
+ },
+ "pl0800_strafe": {
+  "0": {
+   "mot_number": 0,
+   "name": "?",
+   "frames": -1,
+   "fps": 0.0
+  },
+  "1": {
+   "mot_number": 1,
+   "name": "?",
+   "frames": -1,
+   "fps": 0.0
+  },
+  "2": {
+   "mot_number": 5,
+   "name": "?",
+   "frames": -1,
+   "fps": 0.0
+  },
+  "3": {
+   "mot_number": 6,
+   "name": "?",
+   "frames": -1,
+   "fps": 0.0
+  },
+  "4": {
+   "mot_number": 10,
+   "name": "?",
+   "frames": -1,
+   "fps": 0.0
+  },
+  "5": {
+   "mot_number": 11,
+   "name": "?",
+   "frames": -1,
+   "fps": 0.0
+  },
+  "6": {
+   "mot_number": 20,
+   "name": "?",
+   "frames": -1,
+   "fps": 0.0
+  },
+  "7": {
+   "mot_number": 30,
+   "name": "?",
+   "frames": -1,
+   "fps": 0.0
+  },
+  "8": {
+   "mot_number": 40,
+   "name": "?",
+   "frames": -1,
+   "fps": 0.0
+  },
+  "9": {
+   "mot_number": 41,
+   "name": "?",
+   "frames": -1,
+   "fps": 0.0
+  },
+  "10": {
+   "mot_number": 100,
+   "name": "?",
+   "frames": -1,
+   "fps": 0.0
+  },
+  "11": {
+   "mot_number": 110,
+   "name": "?",
+   "frames": -1,
+   "fps": 0.0
+  }
+ },
+ "pl0800_tail": {
+  "0": {
+   "mot_number": 0,
+   "name": "pl0800_Evade_Left_tail",
+   "frames": 60,
+   "fps": 60.0
+  },
+  "1": {
+   "mot_number": 1,
+   "name": "pl0800_Evade_Right_tail",
+   "frames": 60,
+   "fps": 60.0
+  }
+ },
+ "pl0800_yamato": {
+  "0": {
+   "mot_number": 0,
+   "name": "pl0800_YMT_Idle_Battle",
+   "frames": 105,
+   "fps": 60.0
+  },
+  "1": {
+   "mot_number": 10,
+   "name": "pl0800_Idle_Normal_to_YMT_Idle_Battle",
+   "frames": 105,
+   "fps": 60.0
+  },
+  "2": {
+   "mot_number": 11,
+   "name": "pl0800_YMT_Idle_Battle_to_Idle_Normal",
+   "frames": 105,
+   "fps": 60.0
+  },
+  "3": {
+   "mot_number": 50,
+   "name": "pl0800_YMT_Walk_Loop",
+   "frames": 64,
+   "fps": 60.0
+  },
+  "4": {
+   "mot_number": 60,
+   "name": "pl0800_YMT_Jog_Loop",
+   "frames": 46,
+   "fps": 60.0
+  },
+  "5": {
+   "mot_number": 70,
+   "name": "pl0800_YMT_Run_Loop",
+   "frames": 34,
+   "fps": 60.0
+  },
+  "6": {
+   "mot_number": 80,
+   "name": "pl0800_YMT_Dash_Loop",
+   "frames": 28,
+   "fps": 60.0
+  },
+  "7": {
+   "mot_number": 100,
+   "name": "pl0800_YMT_ComboA_1",
+   "frames": 83,
+   "fps": 60.0
+  },
+  "8": {
+   "mot_number": 101,
+   "name": "pl0800_YMT_ComboA_2",
+   "frames": 106,
+   "fps": 60.0
+  },
+  "9": {
+   "mot_number": 102,
+   "name": "pl0800_YMT_ComboA_3",
+   "frames": 180,
+   "fps": 60.0
+  },
+  "10": {
+   "mot_number": 110,
+   "name": "pl0800_YMT_ComboB_1",
+   "frames": 230,
+   "fps": 60.0
+  },
+  "11": {
+   "mot_number": 111,
+   "name": "pl0800_YMT_ComboB_2",
+   "frames": 202,
+   "fps": 60.0
+  },
+  "12": {
+   "mot_number": 120,
+   "name": "pl0800_YMT_ComboC_Start",
+   "frames": 23,
+   "fps": 60.0
+  },
+  "13": {
+   "mot_number": 121,
+   "name": "pl0800_YMT_ComboC_Loop",
+   "frames": 38,
+   "fps": 60.0
+  },
+  "14": {
+   "mot_number": 122,
+   "name": "pl0800_YMT_ComboC_Finish",
+   "frames": 143,
+   "fps": 60.0
+  },
+  "15": {
+   "mot_number": 150,
+   "name": "pl0800_YMT_ComboD_1_DT",
+   "frames": 235,
+   "fps": 60.0
+  },
+  "16": {
+   "mot_number": 151,
+   "name": "pl0800_YMT_ComboD_2_DT",
+   "frames": 269,
+   "fps": 60.0
+  },
+  "17": {
+   "mot_number": 160,
+   "name": "pl0800_YMT_ComboE_DT",
+   "frames": 215,
+   "fps": 60.0
+  },
+  "18": {
+   "mot_number": 200,
+   "name": "pl0800_YMT_Aerialrave_A_1",
+   "frames": 64,
+   "fps": 60.0
+  },
+  "19": {
+   "mot_number": 201,
+   "name": "pl0800_YMT_Aerialrave_A_2",
+   "frames": 78,
+   "fps": 60.0
+  },
+  "20": {
+   "mot_number": 202,
+   "name": "pl0800_YMT_Aerialrave_A_3",
+   "frames": 73,
+   "fps": 60.0
+  },
+  "21": {
+   "mot_number": 210,
+   "name": "pl0800_YMT_Aerialrave_B_1",
+   "frames": 95,
+   "fps": 60.0
+  },
+  "22": {
+   "mot_number": 211,
+   "name": "pl0800_YMT_Aerialrave_B_2",
+   "frames": 78,
+   "fps": 60.0
+  },
+  "23": {
+   "mot_number": 300,
+   "name": "pl0800_YMT_Divingslash_Start",
+   "frames": 30,
+   "fps": 60.0
+  },
+  "24": {
+   "mot_number": 301,
+   "name": "pl0800_YMT_Divingslash_Loop",
+   "frames": 10,
+   "fps": 60.0
+  },
+  "25": {
+   "mot_number": 302,
+   "name": "pl0800_YMT_Divingslash_Finish",
+   "frames": 144,
+   "fps": 60.0
+  },
+  "26": {
+   "mot_number": 400,
+   "name": "pl0800_YMT_Judgementcut_Start",
+   "frames": 66,
+   "fps": 60.0
+  },
+  "27": {
+   "mot_number": 401,
+   "name": "pl0800_YMT_Judgementcut_Loop",
+   "frames": 24,
+   "fps": 60.0
+  },
+  "28": {
+   "mot_number": 402,
+   "name": "pl0800_YMT_Judgementcut_Finish",
+   "frames": 62,
+   "fps": 60.0
+  },
+  "29": {
+   "mot_number": 403,
+   "name": "pl0800_YMT_Justrelease_Start",
+   "frames": 6,
+   "fps": 60.0
+  },
+  "30": {
+   "mot_number": 404,
+   "name": "pl0800_YMT_Justrelease_Loop",
+   "frames": 72,
+   "fps": 60.0
+  },
+  "31": {
+   "mot_number": 410,
+   "name": "pl0800_YMT_Air_Judgementcut_Start",
+   "frames": 5,
+   "fps": 60.0
+  },
+  "32": {
+   "mot_number": 411,
+   "name": "pl0800_YMT_Air_Judgementcut_Loop",
+   "frames": 21,
+   "fps": 60.0
+  },
+  "33": {
+   "mot_number": 412,
+   "name": "pl0800_YMT_Air_Judgementcut_Finish",
+   "frames": 42,
+   "fps": 60.0
+  },
+  "34": {
+   "mot_number": 413,
+   "name": "pl0800_YMT_Air_Justrelease_Start",
+   "frames": 5,
+   "fps": 60.0
+  },
+  "35": {
+   "mot_number": 414,
+   "name": "pl0800_YMT_Air_Justrelease_Loop",
+   "frames": 64,
+   "fps": 60.0
+  },
+  "36": {
+   "mot_number": 500,
+   "name": "pl0800_YMT_Upperslash",
+   "frames": 179,
+   "fps": 60.0
+  },
+  "37": {
+   "mot_number": 501,
+   "name": "pl0800_YMT_Upperslash_Jump",
+   "frames": 34,
+   "fps": 60.0
+  },
+  "38": {
+   "mot_number": 600,
+   "name": "pl0800_YMT_Rapidslash_Start",
+   "frames": 10,
+   "fps": 60.0
+  },
+  "39": {
+   "mot_number": 601,
+   "name": "pl0800_YMT_Rapidslash_Loop",
+   "frames": 8,
+   "fps": 60.0
+  },
+  "40": {
+   "mot_number": 602,
+   "name": "pl0800_YMT_Rapidslash_Finish",
+   "frames": 143,
+   "fps": 60.0
+  },
+  "41": {
+   "mot_number": 610,
+   "name": "pl0800_YMT_Risingstar",
+   "frames": 106,
+   "fps": 60.0
+  },
+  "42": {
+   "mot_number": 700,
+   "name": "pl0800_YMT_Spaceslash",
+   "frames": 210,
+   "fps": 60.0
+  },
+  "43": {
+   "mot_number": 1000,
+   "name": "pl0800_YMT_Judgementcut_End_Start",
+   "frames": 98,
+   "fps": 60.0
+  },
+  "44": {
+   "mot_number": 1001,
+   "name": "pl0800_YMT_Judgementcut_End_Finish",
+   "frames": 187,
+   "fps": 60.0
+  },
+  "45": {
+   "mot_number": 3010,
+   "name": "pl0800_YMT_Noutou_ArmOnly",
+   "frames": 45,
+   "fps": 60.0
+  },
+  "46": {
+   "mot_number": 9000,
+   "name": "pl0800_YMT_Repelled",
+   "frames": 142,
+   "fps": 60.0
+  },
+  "47": {
+   "mot_number": 9010,
+   "name": "pl0800_YMT_Air_Repelled",
+   "frames": 90,
+   "fps": 60.0
+  }
+ }
+}

@@ -32,22 +32,27 @@ MOTION_RE = re.compile(r"_motion(\d+)_id(\d+)\.glb$", re.IGNORECASE)
 SOURCE_PREFIX = "pl0000_"
 
 
-def discover(glb_root: str) -> list[dict]:
-    """<glb_root>/<motlist>/NNN_<motlist>_motion<IDX>_id<N>.glb -> job rows."""
+def discover(glb_root: str, prefix: str = "pl0000_") -> list[dict]:
+    """<glb_root>/<motlist>/NNN_<motlist>_motion<IDX>_id<N>.glb -> job rows.
+
+    `prefix` is the role's actor id (Nero pl0000_, Dante pl0100_, Vergil pl0300_).
+    It decides both how the motlist key is stripped off the directory name and what
+    the output FBX is called, so it has to match the importer's SOURCE_PREFIX.
+    """
     jobs: list[dict] = []
     for stem in sorted(os.listdir(glb_root)):
         directory = os.path.join(glb_root, stem)
         if not os.path.isdir(directory):
             continue
-        # `em9999_catch` is a real motlist without the role prefix; keep its name
-        # verbatim so the action-name table still resolves.
-        key = stem[len(SOURCE_PREFIX):] if stem.startswith(SOURCE_PREFIX) else stem
+        # A motlist without the role prefix (`em9999_catch`) keeps its name verbatim
+        # so the action-name table still resolves.
+        key = stem[len(prefix):] if stem.startswith(prefix) else stem
         for name in sorted(os.listdir(directory)):
             match = MOTION_RE.search(name)
             if not match:
                 continue
             index = int(match.group(1))
-            anim = "%s%s_%03d" % (SOURCE_PREFIX, key, index)
+            anim = "%s%s_%03d" % (prefix, key, index)
             jobs.append({
                 "glb": os.path.join(directory, name),
                 "fbx": anim + ".fbx",
@@ -62,6 +67,9 @@ def discover(glb_root: str) -> list[dict]:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--glb-root", required=True)
+    # 角色 actor id 前缀：Nero pl0000_ / Dante pl0100_ / Vergil pl0300_。
+    # 输出 FBX 名与 import_anim.py 的 SOURCE_PREFIX 必须一致，否则动作名查不到。
+    parser.add_argument("--prefix", default=SOURCE_PREFIX)
     parser.add_argument("--out", required=True)
     parser.add_argument("--blend", required=True)
     parser.add_argument("--retarget", required=True)
@@ -83,7 +91,7 @@ def main() -> int:
     parser.add_argument("--pending-of", type=int, default=1)
     args = parser.parse_args()
 
-    jobs = discover(args.glb_root)
+    jobs = discover(args.glb_root, args.prefix)
     if args.of > 1:
         # Interleave rather than slice: each shard then samples every motlist, so a
         # single shard finishing early still proves the whole range works.

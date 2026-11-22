@@ -56,22 +56,28 @@ SKILL_DIR = os.path.dirname(os.path.abspath(__file__)) if '__file__' in globals(
 
 # 机器相关路径一律不写死：换机器时由用户提供，缺失即报错（见 scan()）。
 FBX_DIR = _env('DMC5_BAKED_DIR')
+# 角色相关：Nero / Dante / Vergil 各一套，全部可由环境变量覆盖。
+# 换角色时**必须**同时改 SOURCE_PREFIX 与 ASSET_PREFIX，否则动作名表查不到、
+# 资产会以序号命名；SKEL/ANIM_ROOT/STATE_TAG 不改则会把进度写进别的角色的账本。
 SKEL_PATH = _env('DMC_SKEL', '/DMC_V_Assets/Mannequin/Nero/SK_Nero_Mannequin')
 ANIM_ROOT = _env('DMC_ANIM_ROOT', '/DMC_V_Assets/Mannequin/Nero/Animations')
+SOURCE_PREFIX = _env('DMC_SOURCE_PREFIX', 'pl0000_')
+ASSET_PREFIX = _env('DMC_ASSET_PREFIX', 'AS_Nero_')
+SKELETON_NAME = SKEL_PATH.rsplit('/', 1)[-1]
+STATE_TAG = _env('DMC_STATE_TAG', '')
+ROLE_NAME = _env('DMC_ROLE', 'nero')
 
 # 动作名表：优先用 skill 内随版本走的快照，其次是运行期现生成的
 MOTION_NAMES_CANDIDATES = [
-    os.path.join(SKILL_DIR, 'motion_names_nero.json'),
+    _env('DMC_MOTION_NAMES') or os.path.join(SKILL_DIR, 'motion_names_%s.json' % ROLE_NAME),
+    os.path.join(_project_saved_dir(), 'motion_names_%s.json' % ROLE_NAME),
     os.path.join(_project_saved_dir(), 'motion_names.json'),
 ]
 
 STATE_DIR = _project_saved_dir()
-PROGRESS_FILE = os.path.join(STATE_DIR, 'imported_v3.txt')
-REPORT_FILE = os.path.join(STATE_DIR, 'imported_v3_report.json')
-
-SOURCE_PREFIX = 'pl0000_'
-ASSET_PREFIX = 'AS_Nero_'
-SKELETON_NAME = 'SK_Nero_Mannequin'
+_SUFFIX = ('_' + STATE_TAG) if STATE_TAG else ''
+PROGRESS_FILE = os.path.join(STATE_DIR, 'imported_v3%s.txt' % _SUFFIX)
+REPORT_FILE = os.path.join(STATE_DIR, 'imported_v3_report%s.json' % _SUFFIX)
 
 # 烘焙产物是「米制数值 + 厘米声明」，导入时补 x100。详见模块 docstring。
 IMPORT_UNIFORM_SCALE = 100.0

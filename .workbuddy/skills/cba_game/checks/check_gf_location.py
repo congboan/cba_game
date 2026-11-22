@@ -18,7 +18,14 @@ import sys
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.normpath(os.path.join(SCRIPT_DIR, "..", "..", "..", ".."))
 
+if SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, SCRIPT_DIR)
+
+import _pathscope  # noqa: E402
+
 _DEFAULT_GF_ROOT = ("Plugins", "GameFeatures")
+# data.path_patterns 缺失时的回退范围，与历史行为一致
+_DEFAULT_PATTERNS = ("**/*.uplugin",)
 
 
 def normalize_path(path):
@@ -82,7 +89,8 @@ def main():
         return 2
 
     path = payload.get("path", "")
-    if not path.lower().endswith(".uplugin"):
+    if not path or not _pathscope.matches(
+            path, _pathscope.declared(payload, _DEFAULT_PATTERNS)):
         return 0
     if payload.get("operation") == "delete":
         return 0

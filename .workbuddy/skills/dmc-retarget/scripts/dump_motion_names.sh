@@ -37,7 +37,11 @@ fi
 SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
 RAW="${OUT%/*}/motion_names_raw"
 
+# 必须先清空 RAW：parse_motion_names.py 会把目录里**所有** .txt 都吃掉，
+# 而不同角色共用同一个 RAW 目录。不清的话给 Vergil 生成的表里会混进 Dante 的
+# motlist（实测 vergil.txt 只有 12 行，结果报 39 个 motlist / 1290 个动作）。
 mkdir -p "$RAW"
+rm -f "$RAW"/*.txt
 while IFS= read -r path; do
   path=${path%$'\r'}
   [ -z "$path" ] && continue

@@ -8,9 +8,19 @@ exit 2 = gate failure (task abort).
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 import traceback
+
+_SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+if _SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPT_DIR)
+
+import _pathscope  # noqa: E402
+
+# data.path_patterns 缺失时的回退范围，与历史行为一致
+_DEFAULT_PATTERNS = ("**/*.h", "**/*.hpp")
 
 _UCLASS = re.compile(r'UCLASS\s*\(')
 _USTRUCT = re.compile(r'USTRUCT\s*\(')
@@ -33,7 +43,8 @@ def main() -> int:
     path = ctx.get("path")
     if not isinstance(path, str) or not path:
         return 0
-    if not (path.endswith(".h") or path.endswith(".hpp")):
+    if not _pathscope.matches(
+            path, _pathscope.declared(ctx, _DEFAULT_PATTERNS)):
         return 0
 
     content = ctx.get("content")
