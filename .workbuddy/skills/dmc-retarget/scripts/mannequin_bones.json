@@ -1,0 +1,2089 @@
+{
+  "source": "SKM_UEFN_Mannequin.SKM_UEFN_Mannequin",
+  "note": "Virtual Bones (VB hand_l_prop_01 / VB hand_r_prop_01) are intentionally NOT exported; they are recreated by hand in the UE editor.",
+  "bones": [
+    "root",
+    "attach",
+    "pelvis",
+    "spine_01",
+    "spine_02",
+    "spine_03",
+    "spine_04",
+    "spine_05",
+    "clavicle_l",
+    "upperarm_l",
+    "lowerarm_l",
+    "hand_l",
+    "index_metacarpal_l",
+    "index_01_l",
+    "index_02_l",
+    "index_03_l",
+    "middle_metacarpal_l",
+    "middle_01_l",
+    "middle_02_l",
+    "middle_03_l",
+    "pinky_metacarpal_l",
+    "pinky_01_l",
+    "pinky_02_l",
+    "pinky_03_l",
+    "ring_metacarpal_l",
+    "ring_01_l",
+    "ring_02_l",
+    "ring_03_l",
+    "thumb_01_l",
+    "thumb_02_l",
+    "thumb_03_l",
+    "weapon_l",
+    "lowerarm_twist_01_l",
+    "lowerarm_twist_02_l",
+    "upperarm_twist_01_l",
+    "upperarm_twist_02_l",
+    "clavicle_r",
+    "upperarm_r",
+    "lowerarm_r",
+    "hand_r",
+    "index_metacarpal_r",
+    "index_01_r",
+    "index_02_r",
+    "index_03_r",
+    "middle_metacarpal_r",
+    "middle_01_r",
+    "middle_02_r",
+    "middle_03_r",
+    "pinky_metacarpal_r",
+    "pinky_01_r",
+    "pinky_02_r",
+    "pinky_03_r",
+    "ring_metacarpal_r",
+    "ring_01_r",
+    "ring_02_r",
+    "ring_03_r",
+    "thumb_01_r",
+    "thumb_02_r",
+    "thumb_03_r",
+    "weapon_r",
+    "lowerarm_twist_01_r",
+    "lowerarm_twist_02_r",
+    "upperarm_twist_01_r",
+    "upperarm_twist_02_r",
+    "neck_01",
+    "neck_02",
+    "head",
+    "thigh_l",
+    "calf_l",
+    "calf_twist_01_l",
+    "calf_twist_02_l",
+    "foot_l",
+    "ball_l",
+    "thigh_twist_01_l",
+    "thigh_r",
+    "calf_r",
+    "calf_twist_01_r",
+    "calf_twist_02_r",
+    "foot_r",
+    "ball_r",
+    "thigh_twist_01_r",
+    "ik_foot_root",
+    "ik_foot_l",
+    "ik_foot_r",
+    "ik_hand_root",
+    "ik_hand_gun",
+    "ik_hand_l",
+    "ik_hand_r",
+    "props_root",
+    "prop_01",
+    "poi"
+  ],
+  "parents": {
+    "root": "",
+    "attach": "root",
+    "pelvis": "root",
+    "spine_01": "pelvis",
+    "spine_02": "spine_01",
+    "spine_03": "spine_02",
+    "spine_04": "spine_03",
+    "spine_05": "spine_04",
+    "clavicle_l": "spine_05",
+    "upperarm_l": "clavicle_l",
+    "lowerarm_l": "upperarm_l",
+    "hand_l": "lowerarm_l",
+    "index_metacarpal_l": "hand_l",
+    "index_01_l": "index_metacarpal_l",
+    "index_02_l": "index_01_l",
+    "index_03_l": "index_02_l",
+    "middle_metacarpal_l": "hand_l",
+    "middle_01_l": "middle_metacarpal_l",
+    "middle_02_l": "middle_01_l",
+    "middle_03_l": "middle_02_l",
+    "pinky_metacarpal_l": "hand_l",
+    "pinky_01_l": "pinky_metacarpal_l",
+    "pinky_02_l": "pinky_01_l",
+    "pinky_03_l": "pinky_02_l",
+    "ring_metacarpal_l": "hand_l",
+    "ring_01_l": "ring_metacarpal_l",
+    "ring_02_l": "ring_01_l",
+    "ring_03_l": "ring_02_l",
+    "thumb_01_l": "hand_l",
+    "thumb_02_l": "thumb_01_l",
+    "thumb_03_l": "thumb_02_l",
+    "weapon_l": "hand_l",
+    "lowerarm_twist_01_l": "lowerarm_l",
+    "lowerarm_twist_02_l": "lowerarm_l",
+    "upperarm_twist_01_l": "upperarm_l",
+    "upperarm_twist_02_l": "upperarm_l",
+    "clavicle_r": "spine_05",
+    "upperarm_r": "clavicle_r",
+    "lowerarm_r": "upperarm_r",
+    "hand_r": "lowerarm_r",
+    "index_metacarpal_r": "hand_r",
+    "index_01_r": "index_metacarpal_r",
+    "index_02_r": "index_01_r",
+    "index_03_r": "index_02_r",
+    "middle_metacarpal_r": "hand_r",
+    "middle_01_r": "middle_metacarpal_r",
+    "middle_02_r": "middle_01_r",
+    "middle_03_r": "middle_02_r",
+    "pinky_metacarpal_r": "hand_r",
+    "pinky_01_r": "pinky_metacarpal_r",
+    "pinky_02_r": "pinky_01_r",
+    "pinky_03_r": "pinky_02_r",
+    "ring_metacarpal_r": "hand_r",
+    "ring_01_r": "ring_metacarpal_r",
+    "ring_02_r": "ring_01_r",
+    "ring_03_r": "ring_02_r",
+    "thumb_01_r": "hand_r",
+    "thumb_02_r": "thumb_01_r",
+    "thumb_03_r": "thumb_02_r",
+    "weapon_r": "hand_r",
+    "lowerarm_twist_01_r": "lowerarm_r",
+    "lowerarm_twist_02_r": "lowerarm_r",
+    "upperarm_twist_01_r": "upperarm_r",
+    "upperarm_twist_02_r": "upperarm_r",
+    "neck_01": "spine_05",
+    "neck_02": "neck_01",
+    "head": "neck_02",
+    "thigh_l": "pelvis",
+    "calf_l": "thigh_l",
+    "calf_twist_01_l": "calf_l",
+    "calf_twist_02_l": "calf_l",
+    "foot_l": "calf_l",
+    "ball_l": "foot_l",
+    "thigh_twist_01_l": "thigh_l",
+    "thigh_r": "pelvis",
+    "calf_r": "thigh_r",
+    "calf_twist_01_r": "calf_r",
+    "calf_twist_02_r": "calf_r",
+    "foot_r": "calf_r",
+    "ball_r": "foot_r",
+    "thigh_twist_01_r": "thigh_r",
+    "ik_foot_root": "root",
+    "ik_foot_l": "ik_foot_root",
+    "ik_foot_r": "ik_foot_root",
+    "ik_hand_root": "root",
+    "ik_hand_gun": "ik_hand_root",
+    "ik_hand_l": "ik_hand_gun",
+    "ik_hand_r": "ik_hand_gun",
+    "props_root": "root",
+    "prop_01": "props_root",
+    "poi": "root"
+  },
+  "modes": {
+    "root": "Animation",
+    "attach": "Animation",
+    "pelvis": "OrientAndScale",
+    "weapon_l": "Animation",
+    "weapon_r": "Animation",
+    "upperarm_twist_01_l": "Skeleton",
+    "upperarm_twist_01_r": "Skeleton",
+    "ik_foot_root": "Animation",
+    "ik_foot_l": "Animation",
+    "ik_foot_r": "Animation",
+    "ik_hand_root": "Animation",
+    "ik_hand_gun": "Animation",
+    "ik_hand_l": "Animation",
+    "ik_hand_r": "Animation",
+    "props_root": "Animation",
+    "prop_01": "Animation",
+    "poi": "Animation"
+  },
+  "cloth_note": "Cloth chains kept from the DMC5 rig so a cloth solver (Chaos Cloth / AnimDynamics) has a bendable kinematic base. Names are the DMC5 names with __partN_/__skinN_M_ stripped. No motion clip drives these bones; they stay at ref pose.",
+  "cloth_bones": [
+    "CoatCloth_00_start",
+    "CoatCloth_00_00",
+    "CoatCloth_00_01",
+    "CoatCloth_00_02",
+    "CoatCloth_00_03",
+    "CoatCloth_00_04",
+    "CoatCloth_00_05",
+    "CoatCloth_00_06",
+    "CoatCloth_00_07",
+    "CoatCloth_00_end",
+    "CoatCloth_01_start",
+    "CoatCloth_01_00",
+    "CoatCloth_01_01",
+    "CoatCloth_01_02",
+    "CoatCloth_01_03",
+    "CoatCloth_01_04",
+    "CoatCloth_01_05",
+    "CoatCloth_01_end",
+    "CoatCloth_02_start",
+    "CoatCloth_02_00",
+    "CoatCloth_02_01",
+    "CoatCloth_02_02",
+    "CoatCloth_02_03",
+    "CoatCloth_02_04",
+    "CoatCloth_02_end",
+    "CoatCloth_03_start",
+    "CoatCloth_03_00",
+    "CoatCloth_03_01",
+    "CoatCloth_03_02",
+    "CoatCloth_03_03",
+    "CoatCloth_03_04",
+    "CoatCloth_03_05",
+    "CoatCloth_03_end",
+    "CoatCloth_04_start",
+    "CoatCloth_04_00",
+    "CoatCloth_04_01",
+    "CoatCloth_04_02",
+    "CoatCloth_04_03",
+    "CoatCloth_04_04",
+    "CoatCloth_04_05",
+    "CoatCloth_04_end",
+    "CoatCloth_05_start",
+    "CoatCloth_05_00",
+    "CoatCloth_05_01",
+    "CoatCloth_05_02",
+    "CoatCloth_05_03",
+    "CoatCloth_05_04",
+    "CoatCloth_05_end",
+    "CoatCloth_06_start",
+    "CoatCloth_06_00",
+    "CoatCloth_06_01",
+    "CoatCloth_06_02",
+    "CoatCloth_06_03",
+    "CoatCloth_06_04",
+    "CoatCloth_06_05",
+    "CoatCloth_06_end",
+    "CoatCloth_07_start",
+    "CoatCloth_07_00",
+    "CoatCloth_07_01",
+    "CoatCloth_07_02",
+    "CoatCloth_07_03",
+    "CoatCloth_07_04",
+    "CoatCloth_07_05",
+    "CoatCloth_07_06",
+    "CoatCloth_07_07",
+    "CoatCloth_07_end",
+    "CoatCollorCloth00_00",
+    "CoatCollorCloth00_end",
+    "CoatCollorCloth01_00",
+    "CoatCollorCloth01_end",
+    "HairCloth00_start",
+    "HairCloth00_00",
+    "HairCloth00_end",
+    "HairCloth01_start",
+    "HairCloth01_00",
+    "HairCloth01_end",
+    "HairCloth02_start",
+    "HairCloth02_00",
+    "HairCloth02_end",
+    "HoodCloth_start",
+    "HoodCloth_00",
+    "HoodCloth_01",
+    "HoodCloth_02",
+    "HoodCloth_end",
+    "L_SleeveCloth00_start",
+    "L_SleeveCloth00_00",
+    "L_SleeveCloth00_end",
+    "L_SleeveCloth01_start",
+    "L_SleeveCloth01_00",
+    "L_SleeveCloth01_end",
+    "NeckCloth_start",
+    "NeckCloth_00",
+    "NeckCloth_01",
+    "NeckCloth_end",
+    "NeckGameCloth_start",
+    "NeckGameCloth_00",
+    "NeckGameCloth_01",
+    "NeckGameCloth_end",
+    "R_SleeveCloth_00_start",
+    "R_SleeveCloth_00_00",
+    "R_SleeveCloth_00_end",
+    "R_SleeveCloth_01_start",
+    "R_SleeveCloth_01_00",
+    "R_SleeveCloth_01_end",
+    "StomachCloth_start",
+    "StomachCloth_00",
+    "StomachCloth_end",
+    "WaistCloth_start",
+    "WaistCloth_00",
+    "WaistCloth_end"
+  ],
+  "cloth_parents": {
+    "CoatCloth_00_start": "spine_05",
+    "CoatCloth_00_00": "CoatCloth_00_start",
+    "CoatCloth_00_01": "CoatCloth_00_00",
+    "CoatCloth_00_02": "CoatCloth_00_01",
+    "CoatCloth_00_03": "CoatCloth_00_02",
+    "CoatCloth_00_04": "CoatCloth_00_03",
+    "CoatCloth_00_05": "CoatCloth_00_04",
+    "CoatCloth_00_06": "CoatCloth_00_05",
+    "CoatCloth_00_07": "CoatCloth_00_06",
+    "CoatCloth_00_end": "CoatCloth_00_07",
+    "CoatCloth_01_start": "spine_05",
+    "CoatCloth_01_00": "CoatCloth_01_start",
+    "CoatCloth_01_01": "CoatCloth_01_00",
+    "CoatCloth_01_02": "CoatCloth_01_01",
+    "CoatCloth_01_03": "CoatCloth_01_02",
+    "CoatCloth_01_04": "CoatCloth_01_03",
+    "CoatCloth_01_05": "CoatCloth_01_04",
+    "CoatCloth_01_end": "CoatCloth_01_05",
+    "CoatCloth_02_start": "spine_05",
+    "CoatCloth_02_00": "CoatCloth_02_start",
+    "CoatCloth_02_01": "CoatCloth_02_00",
+    "CoatCloth_02_02": "CoatCloth_02_01",
+    "CoatCloth_02_03": "CoatCloth_02_02",
+    "CoatCloth_02_04": "CoatCloth_02_03",
+    "CoatCloth_02_end": "CoatCloth_02_04",
+    "CoatCloth_03_start": "spine_05",
+    "CoatCloth_03_00": "CoatCloth_03_start",
+    "CoatCloth_03_01": "CoatCloth_03_00",
+    "CoatCloth_03_02": "CoatCloth_03_01",
+    "CoatCloth_03_03": "CoatCloth_03_02",
+    "CoatCloth_03_04": "CoatCloth_03_03",
+    "CoatCloth_03_05": "CoatCloth_03_04",
+    "CoatCloth_03_end": "CoatCloth_03_05",
+    "CoatCloth_04_start": "spine_05",
+    "CoatCloth_04_00": "CoatCloth_04_start",
+    "CoatCloth_04_01": "CoatCloth_04_00",
+    "CoatCloth_04_02": "CoatCloth_04_01",
+    "CoatCloth_04_03": "CoatCloth_04_02",
+    "CoatCloth_04_04": "CoatCloth_04_03",
+    "CoatCloth_04_05": "CoatCloth_04_04",
+    "CoatCloth_04_end": "CoatCloth_04_05",
+    "CoatCloth_05_start": "spine_05",
+    "CoatCloth_05_00": "CoatCloth_05_start",
+    "CoatCloth_05_01": "CoatCloth_05_00",
+    "CoatCloth_05_02": "CoatCloth_05_01",
+    "CoatCloth_05_03": "CoatCloth_05_02",
+    "CoatCloth_05_04": "CoatCloth_05_03",
+    "CoatCloth_05_end": "CoatCloth_05_04",
+    "CoatCloth_06_start": "spine_05",
+    "CoatCloth_06_00": "CoatCloth_06_start",
+    "CoatCloth_06_01": "CoatCloth_06_00",
+    "CoatCloth_06_02": "CoatCloth_06_01",
+    "CoatCloth_06_03": "CoatCloth_06_02",
+    "CoatCloth_06_04": "CoatCloth_06_03",
+    "CoatCloth_06_05": "CoatCloth_06_04",
+    "CoatCloth_06_end": "CoatCloth_06_05",
+    "CoatCloth_07_start": "spine_05",
+    "CoatCloth_07_00": "CoatCloth_07_start",
+    "CoatCloth_07_01": "CoatCloth_07_00",
+    "CoatCloth_07_02": "CoatCloth_07_01",
+    "CoatCloth_07_03": "CoatCloth_07_02",
+    "CoatCloth_07_04": "CoatCloth_07_03",
+    "CoatCloth_07_05": "CoatCloth_07_04",
+    "CoatCloth_07_06": "CoatCloth_07_05",
+    "CoatCloth_07_07": "CoatCloth_07_06",
+    "CoatCloth_07_end": "CoatCloth_07_07",
+    "CoatCollorCloth00_00": "CoatCloth_00_01",
+    "CoatCollorCloth00_end": "CoatCollorCloth00_00",
+    "CoatCollorCloth01_00": "CoatCloth_07_01",
+    "CoatCollorCloth01_end": "CoatCollorCloth01_00",
+    "HairCloth00_start": "head",
+    "HairCloth00_00": "HairCloth00_start",
+    "HairCloth00_end": "HairCloth00_00",
+    "HairCloth01_start": "head",
+    "HairCloth01_00": "HairCloth01_start",
+    "HairCloth01_end": "HairCloth01_00",
+    "HairCloth02_start": "head",
+    "HairCloth02_00": "HairCloth02_start",
+    "HairCloth02_end": "HairCloth02_00",
+    "HoodCloth_start": "spine_05",
+    "HoodCloth_00": "HoodCloth_start",
+    "HoodCloth_01": "HoodCloth_00",
+    "HoodCloth_02": "HoodCloth_01",
+    "HoodCloth_end": "HoodCloth_02",
+    "L_SleeveCloth00_start": "lowerarm_l",
+    "L_SleeveCloth00_00": "L_SleeveCloth00_start",
+    "L_SleeveCloth00_end": "L_SleeveCloth00_00",
+    "L_SleeveCloth01_start": "lowerarm_l",
+    "L_SleeveCloth01_00": "L_SleeveCloth01_start",
+    "L_SleeveCloth01_end": "L_SleeveCloth01_00",
+    "NeckCloth_start": "neck_01",
+    "NeckCloth_00": "NeckCloth_start",
+    "NeckCloth_01": "NeckCloth_00",
+    "NeckCloth_end": "NeckCloth_01",
+    "NeckGameCloth_start": "spine_05",
+    "NeckGameCloth_00": "NeckGameCloth_start",
+    "NeckGameCloth_01": "NeckGameCloth_00",
+    "NeckGameCloth_end": "NeckGameCloth_01",
+    "R_SleeveCloth_00_start": "upperarm_r",
+    "R_SleeveCloth_00_00": "R_SleeveCloth_00_start",
+    "R_SleeveCloth_00_end": "R_SleeveCloth_00_00",
+    "R_SleeveCloth_01_start": "upperarm_r",
+    "R_SleeveCloth_01_00": "R_SleeveCloth_01_start",
+    "R_SleeveCloth_01_end": "R_SleeveCloth_01_00",
+    "StomachCloth_start": "spine_03",
+    "StomachCloth_00": "StomachCloth_start",
+    "StomachCloth_end": "StomachCloth_00",
+    "WaistCloth_start": "spine_01",
+    "WaistCloth_00": "WaistCloth_start",
+    "WaistCloth_end": "WaistCloth_00"
+  },
+  "cloth_heads": {
+    "CoatCloth_00_start": [
+      -0.15,
+      -0.016632,
+      1.592503
+    ],
+    "CoatCloth_00_00": [
+      -0.15,
+      -0.016632,
+      1.592503
+    ],
+    "CoatCloth_00_01": [
+      -0.0327,
+      -0.088644,
+      1.583968
+    ],
+    "CoatCloth_00_02": [
+      -0.036376,
+      -0.11962,
+      1.449027
+    ],
+    "CoatCloth_00_03": [
+      -0.069433,
+      -0.145739,
+      1.317405
+    ],
+    "CoatCloth_00_04": [
+      -0.098436,
+      -0.152407,
+      1.182243
+    ],
+    "CoatCloth_00_05": [
+      -0.133068,
+      -0.178862,
+      1.052043
+    ],
+    "CoatCloth_00_06": [
+      -0.178228,
+      -0.225819,
+      0.929822
+    ],
+    "CoatCloth_00_07": [
+      -0.220541,
+      -0.255403,
+      0.801628
+    ],
+    "CoatCloth_00_end": [
+      -0.264746,
+      -0.279028,
+      0.674019
+    ],
+    "CoatCloth_01_start": [
+      -0.1924,
+      -0.090232,
+      1.460303
+    ],
+    "CoatCloth_01_00": [
+      -0.192365,
+      -0.090252,
+      1.459303
+    ],
+    "CoatCloth_01_01": [
+      -0.187657,
+      -0.09296,
+      1.324513
+    ],
+    "CoatCloth_01_02": [
+      -0.197345,
+      -0.099487,
+      1.19022
+    ],
+    "CoatCloth_01_03": [
+      -0.225207,
+      -0.102889,
+      1.058171
+    ],
+    "CoatCloth_01_04": [
+      -0.254123,
+      -0.104797,
+      0.926317
+    ],
+    "CoatCloth_01_05": [
+      -0.276756,
+      -0.108972,
+      0.793294
+    ],
+    "CoatCloth_01_end": [
+      -0.28941,
+      -0.114902,
+      0.65912
+    ],
+    "CoatCloth_02_start": [
+      -0.2074,
+      0.014968,
+      1.372303
+    ],
+    "CoatCloth_02_00": [
+      -0.20739,
+      0.014916,
+      1.371304
+    ],
+    "CoatCloth_02_01": [
+      -0.206039,
+      0.007621,
+      1.2307
+    ],
+    "CoatCloth_02_02": [
+      -0.225729,
+      0.008901,
+      1.091491
+    ],
+    "CoatCloth_02_03": [
+      -0.26012,
+      0.017074,
+      0.9552
+    ],
+    "CoatCloth_02_04": [
+      -0.29192,
+      0.028776,
+      0.818539
+    ],
+    "CoatCloth_02_end": [
+      -0.326017,
+      0.037538,
+      0.682211
+    ],
+    "CoatCloth_03_start": [
+      -0.1061,
+      0.166668,
+      1.496503
+    ],
+    "CoatCloth_03_00": [
+      -0.106066,
+      0.166531,
+      1.495513
+    ],
+    "CoatCloth_03_01": [
+      -0.101417,
+      0.147574,
+      1.358092
+    ],
+    "CoatCloth_03_02": [
+      -0.096355,
+      0.124952,
+      1.220938
+    ],
+    "CoatCloth_03_03": [
+      -0.098317,
+      0.124528,
+      1.082253
+    ],
+    "CoatCloth_03_04": [
+      -0.106476,
+      0.140212,
+      0.944381
+    ],
+    "CoatCloth_03_05": [
+      -0.116848,
+      0.163131,
+      0.807779
+    ],
+    "CoatCloth_03_end": [
+      -0.12832,
+      0.189528,
+      0.671894
+    ],
+    "CoatCloth_04_start": [
+      0.1059,
+      0.162568,
+      1.496203
+    ],
+    "CoatCloth_04_00": [
+      0.105856,
+      0.16241,
+      1.495216
+    ],
+    "CoatCloth_04_01": [
+      0.099678,
+      0.14031,
+      1.356603
+    ],
+    "CoatCloth_04_02": [
+      0.09223,
+      0.114366,
+      1.218007
+    ],
+    "CoatCloth_04_03": [
+      0.098118,
+      0.124133,
+      1.078171
+    ],
+    "CoatCloth_04_04": [
+      0.110152,
+      0.148169,
+      0.939961
+    ],
+    "CoatCloth_04_05": [
+      0.117386,
+      0.166996,
+      0.800411
+    ],
+    "CoatCloth_04_end": [
+      0.1225,
+      0.191474,
+      0.66185
+    ],
+    "CoatCloth_05_start": [
+      0.2152,
+      0.015168,
+      1.371903
+    ],
+    "CoatCloth_05_00": [
+      0.215129,
+      0.015113,
+      1.370907
+    ],
+    "CoatCloth_05_01": [
+      0.204952,
+      0.007208,
+      1.228087
+    ],
+    "CoatCloth_05_02": [
+      0.22524,
+      0.008658,
+      1.085733
+    ],
+    "CoatCloth_05_03": [
+      0.267376,
+      0.018983,
+      0.948633
+    ],
+    "CoatCloth_05_04": [
+      0.306476,
+      0.033766,
+      0.811043
+    ],
+    "CoatCloth_05_end": [
+      0.32864,
+      0.042572,
+      0.669133
+    ],
+    "CoatCloth_06_start": [
+      0.1961,
+      -0.100632,
+      1.461003
+    ],
+    "CoatCloth_06_00": [
+      0.196134,
+      -0.100649,
+      1.460003
+    ],
+    "CoatCloth_06_01": [
+      0.20067,
+      -0.102858,
+      1.325398
+    ],
+    "CoatCloth_06_02": [
+      0.207684,
+      -0.104011,
+      1.190685
+    ],
+    "CoatCloth_06_03": [
+      0.232152,
+      -0.105707,
+      1.058034
+    ],
+    "CoatCloth_06_04": [
+      0.26059,
+      -0.106829,
+      0.92617
+    ],
+    "CoatCloth_06_05": [
+      0.290775,
+      -0.109031,
+      0.794606
+    ],
+    "CoatCloth_06_end": [
+      0.327598,
+      -0.118203,
+      0.66505
+    ],
+    "CoatCloth_07_start": [
+      0.15,
+      -0.016632,
+      1.592503
+    ],
+    "CoatCloth_07_00": [
+      0.15,
+      -0.016632,
+      1.592503
+    ],
+    "CoatCloth_07_01": [
+      0.0272,
+      -0.122718,
+      1.579687
+    ],
+    "CoatCloth_07_02": [
+      0.030431,
+      -0.14018,
+      1.443842
+    ],
+    "CoatCloth_07_03": [
+      0.062899,
+      -0.173001,
+      1.312733
+    ],
+    "CoatCloth_07_04": [
+      0.096691,
+      -0.194483,
+      1.179626
+    ],
+    "CoatCloth_07_05": [
+      0.133481,
+      -0.215124,
+      1.047286
+    ],
+    "CoatCloth_07_06": [
+      0.173908,
+      -0.235199,
+      0.915819
+    ],
+    "CoatCloth_07_07": [
+      0.221062,
+      -0.253647,
+      0.786477
+    ],
+    "CoatCloth_07_end": [
+      0.277891,
+      -0.284388,
+      0.664763
+    ],
+    "CoatCollorCloth00_00": [
+      -0.032673,
+      -0.088421,
+      1.584943
+    ],
+    "CoatCollorCloth00_end": [
+      -0.037936,
+      -0.07244,
+      1.632239
+    ],
+    "CoatCollorCloth01_00": [
+      0.027176,
+      -0.122591,
+      1.580678
+    ],
+    "CoatCollorCloth01_end": [
+      0.034478,
+      -0.12803,
+      1.637048
+    ],
+    "HairCloth00_start": [
+      -0.0003,
+      -0.0166,
+      1.784458
+    ],
+    "HairCloth00_00": [
+      -0.000543,
+      -0.015806,
+      1.785015
+    ],
+    "HairCloth00_end": [
+      -0.0367,
+      0.102409,
+      1.867837
+    ],
+    "HairCloth01_start": [
+      0.0,
+      -0.0165,
+      1.784359
+    ],
+    "HairCloth01_00": [
+      0.0,
+      -0.015888,
+      1.785149
+    ],
+    "HairCloth01_end": [
+      0.0,
+      0.081109,
+      1.910378
+    ],
+    "HairCloth02_start": [
+      0.0003,
+      -0.0166,
+      1.784458
+    ],
+    "HairCloth02_00": [
+      0.000543,
+      -0.015806,
+      1.785015
+    ],
+    "HairCloth02_end": [
+      0.0367,
+      0.102409,
+      1.867837
+    ],
+    "HoodCloth_start": [
+      -0.0,
+      -0.045532,
+      1.630203
+    ],
+    "HoodCloth_00": [
+      -0.0,
+      -0.044713,
+      1.630775
+    ],
+    "HoodCloth_01": [
+      0.0,
+      0.059137,
+      1.703357
+    ],
+    "HoodCloth_02": [
+      0.0,
+      0.205352,
+      1.690256
+    ],
+    "HoodCloth_end": [
+      0.0,
+      0.069495,
+      1.788744
+    ],
+    "L_SleeveCloth00_start": [
+      0.473974,
+      -0.021505,
+      1.403077
+    ],
+    "L_SleeveCloth00_00": [
+      0.473753,
+      -0.020543,
+      1.402914
+    ],
+    "L_SleeveCloth00_end": [
+      0.44683,
+      0.096471,
+      1.383069
+    ],
+    "L_SleeveCloth01_start": [
+      0.382748,
+      -0.043025,
+      1.328645
+    ],
+    "L_SleeveCloth01_00": [
+      0.381872,
+      -0.042554,
+      1.328752
+    ],
+    "L_SleeveCloth01_end": [
+      0.300429,
+      0.001248,
+      1.33862
+    ],
+    "NeckCloth_start": [
+      0.0,
+      0.059047,
+      1.669365
+    ],
+    "NeckCloth_00": [
+      0.0,
+      0.058211,
+      1.668816
+    ],
+    "NeckCloth_01": [
+      0.0,
+      -0.069653,
+      1.584793
+    ],
+    "NeckCloth_end": [
+      0.0,
+      -0.092302,
+      1.540891
+    ],
+    "NeckGameCloth_start": [
+      0.0,
+      0.059047,
+      1.669365
+    ],
+    "NeckGameCloth_00": [
+      0.0,
+      0.058211,
+      1.668816
+    ],
+    "NeckGameCloth_01": [
+      0.0,
+      -0.069654,
+      1.584794
+    ],
+    "NeckGameCloth_end": [
+      0.0,
+      -0.092304,
+      1.540893
+    ],
+    "R_SleeveCloth_00_start": [
+      -0.365635,
+      0.041165,
+      1.457481
+    ],
+    "R_SleeveCloth_00_00": [
+      -0.366366,
+      0.041178,
+      1.456799
+    ],
+    "R_SleeveCloth_00_end": [
+      -0.441711,
+      0.042527,
+      1.386437
+    ],
+    "R_SleeveCloth_01_start": [
+      -0.284836,
+      0.024441,
+      1.364867
+    ],
+    "R_SleeveCloth_01_00": [
+      -0.285248,
+      0.024309,
+      1.363966
+    ],
+    "R_SleeveCloth_01_end": [
+      -0.325593,
+      0.011326,
+      1.275715
+    ],
+    "StomachCloth_start": [
+      0.0,
+      -0.008833,
+      1.23787
+    ],
+    "StomachCloth_00": [
+      -0.0,
+      -0.009832,
+      1.237853
+    ],
+    "StomachCloth_end": [
+      0.0,
+      -0.135413,
+      1.235661
+    ],
+    "WaistCloth_start": [
+      0.0,
+      -1e-05,
+      1.0682
+    ],
+    "WaistCloth_00": [
+      0.0,
+      -0.000967,
+      1.067907
+    ],
+    "WaistCloth_end": [
+      0.0,
+      -0.143162,
+      1.024407
+    ]
+  },
+  "cloth_by_role": {
+    "Dante": {
+      "note": "Cloth chains kept from the DMC5 rig so a cloth solver (Chaos Cloth / AnimDynamics) has a bendable kinematic base. Names are the DMC5 names with __partN_/__skinN_M_ stripped. No motion clip drives these bones; they stay at ref pose.",
+      "bones": [
+        "B_HairCloth00_start",
+        "B_HairCloth00_00",
+        "B_HairCloth00_01",
+        "B_HairCloth00_end",
+        "B_HairCloth01_start",
+        "B_HairCloth01_00",
+        "B_HairCloth01_01",
+        "B_HairCloth01_end",
+        "B_HairCloth02_start",
+        "B_HairCloth02_00",
+        "B_HairCloth02_01",
+        "B_HairCloth02_end",
+        "B_HairCloth03_start",
+        "B_HairCloth03_00",
+        "B_HairCloth03_01",
+        "B_HairCloth03_end",
+        "CoatCloth_00_start",
+        "CoatCloth_00_00",
+        "CoatCloth_00_01",
+        "CoatCloth_00_02",
+        "CoatCloth_00_03",
+        "CoatCloth_00_04",
+        "CoatCloth_00_05",
+        "CoatCloth_00_06",
+        "CoatCloth_00_07",
+        "CoatCloth_00_end",
+        "CoatCloth_01_start",
+        "CoatCloth_01_00",
+        "CoatCloth_01_01",
+        "CoatCloth_01_02",
+        "CoatCloth_01_03",
+        "CoatCloth_01_04",
+        "CoatCloth_01_end",
+        "CoatCloth_02_start",
+        "CoatCloth_02_00",
+        "CoatCloth_02_01",
+        "CoatCloth_02_02",
+        "CoatCloth_02_03",
+        "CoatCloth_02_04",
+        "CoatCloth_02_end",
+        "CoatCloth_03_start",
+        "CoatCloth_03_00",
+        "CoatCloth_03_01",
+        "CoatCloth_03_02",
+        "CoatCloth_03_03",
+        "CoatCloth_03_04",
+        "CoatCloth_03_end",
+        "CoatCloth_04_start",
+        "CoatCloth_04_00",
+        "CoatCloth_04_01",
+        "CoatCloth_04_02",
+        "CoatCloth_04_03",
+        "CoatCloth_04_04",
+        "CoatCloth_04_end",
+        "CoatCloth_05_start",
+        "CoatCloth_05_00",
+        "CoatCloth_05_01",
+        "CoatCloth_05_02",
+        "CoatCloth_05_03",
+        "CoatCloth_05_04",
+        "CoatCloth_05_end",
+        "CoatCloth_06_start",
+        "CoatCloth_06_00",
+        "CoatCloth_06_01",
+        "CoatCloth_06_02",
+        "CoatCloth_06_03",
+        "CoatCloth_06_04",
+        "CoatCloth_06_end",
+        "CoatCloth_07_start",
+        "CoatCloth_07_00",
+        "CoatCloth_07_01",
+        "CoatCloth_07_02",
+        "CoatCloth_07_03",
+        "CoatCloth_07_04",
+        "CoatCloth_07_05",
+        "CoatCloth_07_06",
+        "CoatCloth_07_07",
+        "CoatCloth_07_end",
+        "CoatCoverCloth_00_start",
+        "CoatCoverCloth_00_00",
+        "CoatCoverCloth_00_end",
+        "CoatCoverCloth_01_start",
+        "CoatCoverCloth_01_00",
+        "CoatCoverCloth_01_end",
+        "CoatCoverCloth_02_start",
+        "CoatCoverCloth_02_00",
+        "CoatCoverCloth_02_end",
+        "CoatCoverCloth_03_start",
+        "CoatCoverCloth_03_00",
+        "CoatCoverCloth_03_end",
+        "CollarCloth_00_00",
+        "CollarCloth_00_end",
+        "CollarCloth_01_00",
+        "CollarCloth_02_00",
+        "CollarCloth_03_00",
+        "CollarCloth_03_end",
+        "I_HairCloth00_start",
+        "I_HairCloth00_00",
+        "I_HairCloth00_01",
+        "I_HairCloth00_end",
+        "I_HairCloth01_start",
+        "I_HairCloth01_00",
+        "I_HairCloth01_01",
+        "I_HairCloth01_end",
+        "L_HairCloth_start",
+        "L_HairCloth_00",
+        "L_HairCloth_01",
+        "L_HairCloth_02",
+        "L_HairCloth_end",
+        "R_HairCloth_start",
+        "R_HairCloth_00",
+        "R_HairCloth_01",
+        "R_HairCloth_02",
+        "R_HairCloth_end",
+        "ShirtCollarCloth00_start",
+        "ShirtCollarCloth00_00",
+        "ShirtCollarCloth00_end",
+        "ShirtCollarCloth01_start",
+        "ShirtCollarCloth01_00",
+        "ShirtCollarCloth01_end",
+        "StomatchCloth_start",
+        "StomatchCloth_00",
+        "StomatchCloth_end",
+        "T_HairCloth00_start",
+        "T_HairCloth00_00",
+        "T_HairCloth00_01",
+        "T_HairCloth00_02",
+        "T_HairCloth00_end",
+        "T_HairCloth01_start",
+        "T_HairCloth01_00",
+        "T_HairCloth01_01",
+        "T_HairCloth01_02",
+        "T_HairCloth01_end",
+        "T_HairCloth02_start",
+        "T_HairCloth02_00",
+        "T_HairCloth02_01",
+        "T_HairCloth02_02",
+        "T_HairCloth02_end",
+        "T_HairCloth03_start",
+        "T_HairCloth03_00",
+        "T_HairCloth03_01",
+        "T_HairCloth03_02",
+        "T_HairCloth03_end",
+        "T_HairCloth04_start",
+        "T_HairCloth04_00",
+        "T_HairCloth04_01",
+        "T_HairCloth04_02",
+        "T_HairCloth04_end",
+        "T_HairCloth05_start",
+        "T_HairCloth05_00",
+        "T_HairCloth05_01",
+        "T_HairCloth05_02",
+        "T_HairCloth05_end",
+        "WaistCloth_start",
+        "WaistCloth_00",
+        "WaistCloth_end"
+      ],
+      "parents": {
+        "B_HairCloth00_start": "head",
+        "B_HairCloth00_00": "B_HairCloth00_start",
+        "B_HairCloth00_01": "B_HairCloth00_00",
+        "B_HairCloth00_end": "B_HairCloth00_01",
+        "B_HairCloth01_start": "head",
+        "B_HairCloth01_00": "B_HairCloth01_start",
+        "B_HairCloth01_01": "B_HairCloth01_00",
+        "B_HairCloth01_end": "B_HairCloth01_01",
+        "B_HairCloth02_start": "head",
+        "B_HairCloth02_00": "B_HairCloth02_start",
+        "B_HairCloth02_01": "B_HairCloth02_00",
+        "B_HairCloth02_end": "B_HairCloth02_01",
+        "B_HairCloth03_start": "head",
+        "B_HairCloth03_00": "B_HairCloth03_start",
+        "B_HairCloth03_01": "B_HairCloth03_00",
+        "B_HairCloth03_end": "B_HairCloth03_01",
+        "CoatCloth_00_start": "spine_05",
+        "CoatCloth_00_00": "CoatCloth_00_start",
+        "CoatCloth_00_01": "CoatCloth_00_00",
+        "CoatCloth_00_02": "CoatCloth_00_01",
+        "CoatCloth_00_03": "CoatCloth_00_02",
+        "CoatCloth_00_04": "CoatCloth_00_03",
+        "CoatCloth_00_05": "CoatCloth_00_04",
+        "CoatCloth_00_06": "CoatCloth_00_05",
+        "CoatCloth_00_07": "CoatCloth_00_06",
+        "CoatCloth_00_end": "CoatCloth_00_07",
+        "CoatCloth_01_start": "spine_05",
+        "CoatCloth_01_00": "CoatCloth_01_start",
+        "CoatCloth_01_01": "CoatCloth_01_00",
+        "CoatCloth_01_02": "CoatCloth_01_01",
+        "CoatCloth_01_03": "CoatCloth_01_02",
+        "CoatCloth_01_04": "CoatCloth_01_03",
+        "CoatCloth_01_end": "CoatCloth_01_04",
+        "CoatCloth_02_start": "spine_05",
+        "CoatCloth_02_00": "CoatCloth_02_start",
+        "CoatCloth_02_01": "CoatCloth_02_00",
+        "CoatCloth_02_02": "CoatCloth_02_01",
+        "CoatCloth_02_03": "CoatCloth_02_02",
+        "CoatCloth_02_04": "CoatCloth_02_03",
+        "CoatCloth_02_end": "CoatCloth_02_04",
+        "CoatCloth_03_start": "spine_05",
+        "CoatCloth_03_00": "CoatCloth_03_start",
+        "CoatCloth_03_01": "CoatCloth_03_00",
+        "CoatCloth_03_02": "CoatCloth_03_01",
+        "CoatCloth_03_03": "CoatCloth_03_02",
+        "CoatCloth_03_04": "CoatCloth_03_03",
+        "CoatCloth_03_end": "CoatCloth_03_04",
+        "CoatCloth_04_start": "spine_05",
+        "CoatCloth_04_00": "CoatCloth_04_start",
+        "CoatCloth_04_01": "CoatCloth_04_00",
+        "CoatCloth_04_02": "CoatCloth_04_01",
+        "CoatCloth_04_03": "CoatCloth_04_02",
+        "CoatCloth_04_04": "CoatCloth_04_03",
+        "CoatCloth_04_end": "CoatCloth_04_04",
+        "CoatCloth_05_start": "spine_05",
+        "CoatCloth_05_00": "CoatCloth_05_start",
+        "CoatCloth_05_01": "CoatCloth_05_00",
+        "CoatCloth_05_02": "CoatCloth_05_01",
+        "CoatCloth_05_03": "CoatCloth_05_02",
+        "CoatCloth_05_04": "CoatCloth_05_03",
+        "CoatCloth_05_end": "CoatCloth_05_04",
+        "CoatCloth_06_start": "spine_05",
+        "CoatCloth_06_00": "CoatCloth_06_start",
+        "CoatCloth_06_01": "CoatCloth_06_00",
+        "CoatCloth_06_02": "CoatCloth_06_01",
+        "CoatCloth_06_03": "CoatCloth_06_02",
+        "CoatCloth_06_04": "CoatCloth_06_03",
+        "CoatCloth_06_end": "CoatCloth_06_04",
+        "CoatCloth_07_start": "spine_05",
+        "CoatCloth_07_00": "CoatCloth_07_start",
+        "CoatCloth_07_01": "CoatCloth_07_00",
+        "CoatCloth_07_02": "CoatCloth_07_01",
+        "CoatCloth_07_03": "CoatCloth_07_02",
+        "CoatCloth_07_04": "CoatCloth_07_03",
+        "CoatCloth_07_05": "CoatCloth_07_04",
+        "CoatCloth_07_06": "CoatCloth_07_05",
+        "CoatCloth_07_07": "CoatCloth_07_06",
+        "CoatCloth_07_end": "CoatCloth_07_07",
+        "CoatCoverCloth_00_start": "clavicle_r",
+        "CoatCoverCloth_00_00": "CoatCoverCloth_00_start",
+        "CoatCoverCloth_00_end": "CoatCoverCloth_00_00",
+        "CoatCoverCloth_01_start": "clavicle_r",
+        "CoatCoverCloth_01_00": "CoatCoverCloth_01_start",
+        "CoatCoverCloth_01_end": "CoatCoverCloth_01_00",
+        "CoatCoverCloth_02_start": "clavicle_l",
+        "CoatCoverCloth_02_00": "CoatCoverCloth_02_start",
+        "CoatCoverCloth_02_end": "CoatCoverCloth_02_00",
+        "CoatCoverCloth_03_start": "clavicle_l",
+        "CoatCoverCloth_03_00": "CoatCoverCloth_03_start",
+        "CoatCoverCloth_03_end": "CoatCoverCloth_03_00",
+        "CollarCloth_00_00": "CoatCloth_00_01",
+        "CollarCloth_00_end": "CollarCloth_00_00",
+        "CollarCloth_01_00": "spine_05",
+        "CollarCloth_02_00": "spine_05",
+        "CollarCloth_03_00": "CoatCloth_07_01",
+        "CollarCloth_03_end": "CollarCloth_03_00",
+        "I_HairCloth00_start": "head",
+        "I_HairCloth00_00": "I_HairCloth00_start",
+        "I_HairCloth00_01": "I_HairCloth00_00",
+        "I_HairCloth00_end": "I_HairCloth00_01",
+        "I_HairCloth01_start": "head",
+        "I_HairCloth01_00": "I_HairCloth01_start",
+        "I_HairCloth01_01": "I_HairCloth01_00",
+        "I_HairCloth01_end": "I_HairCloth01_01",
+        "L_HairCloth_start": "head",
+        "L_HairCloth_00": "L_HairCloth_start",
+        "L_HairCloth_01": "L_HairCloth_00",
+        "L_HairCloth_02": "L_HairCloth_01",
+        "L_HairCloth_end": "L_HairCloth_02",
+        "R_HairCloth_start": "head",
+        "R_HairCloth_00": "R_HairCloth_start",
+        "R_HairCloth_01": "R_HairCloth_00",
+        "R_HairCloth_02": "R_HairCloth_01",
+        "R_HairCloth_end": "R_HairCloth_02",
+        "ShirtCollarCloth00_start": "spine_05",
+        "ShirtCollarCloth00_00": "ShirtCollarCloth00_start",
+        "ShirtCollarCloth00_end": "ShirtCollarCloth00_00",
+        "ShirtCollarCloth01_start": "spine_05",
+        "ShirtCollarCloth01_00": "ShirtCollarCloth01_start",
+        "ShirtCollarCloth01_end": "ShirtCollarCloth01_00",
+        "StomatchCloth_start": "spine_03",
+        "StomatchCloth_00": "StomatchCloth_start",
+        "StomatchCloth_end": "StomatchCloth_00",
+        "T_HairCloth00_start": "head",
+        "T_HairCloth00_00": "T_HairCloth00_start",
+        "T_HairCloth00_01": "T_HairCloth00_00",
+        "T_HairCloth00_02": "T_HairCloth00_01",
+        "T_HairCloth00_end": "T_HairCloth00_02",
+        "T_HairCloth01_start": "head",
+        "T_HairCloth01_00": "T_HairCloth01_start",
+        "T_HairCloth01_01": "T_HairCloth01_00",
+        "T_HairCloth01_02": "T_HairCloth01_01",
+        "T_HairCloth01_end": "T_HairCloth01_02",
+        "T_HairCloth02_start": "head",
+        "T_HairCloth02_00": "T_HairCloth02_start",
+        "T_HairCloth02_01": "T_HairCloth02_00",
+        "T_HairCloth02_02": "T_HairCloth02_01",
+        "T_HairCloth02_end": "T_HairCloth02_02",
+        "T_HairCloth03_start": "head",
+        "T_HairCloth03_00": "T_HairCloth03_start",
+        "T_HairCloth03_01": "T_HairCloth03_00",
+        "T_HairCloth03_02": "T_HairCloth03_01",
+        "T_HairCloth03_end": "T_HairCloth03_02",
+        "T_HairCloth04_start": "head",
+        "T_HairCloth04_00": "T_HairCloth04_start",
+        "T_HairCloth04_01": "T_HairCloth04_00",
+        "T_HairCloth04_02": "T_HairCloth04_01",
+        "T_HairCloth04_end": "T_HairCloth04_02",
+        "T_HairCloth05_start": "head",
+        "T_HairCloth05_00": "T_HairCloth05_start",
+        "T_HairCloth05_01": "T_HairCloth05_00",
+        "T_HairCloth05_02": "T_HairCloth05_01",
+        "T_HairCloth05_end": "T_HairCloth05_02",
+        "WaistCloth_start": "pelvis",
+        "WaistCloth_00": "WaistCloth_start",
+        "WaistCloth_end": "WaistCloth_00"
+      },
+      "heads": {
+        "B_HairCloth00_start": [
+          -0.0815,
+          0.022198,
+          1.818598
+        ],
+        "B_HairCloth00_00": [
+          -0.0815,
+          0.022198,
+          1.819598
+        ],
+        "B_HairCloth00_01": [
+          -0.081501,
+          0.022198,
+          1.752498
+        ],
+        "B_HairCloth00_end": [
+          -0.081502,
+          0.022197,
+          1.685398
+        ],
+        "B_HairCloth01_start": [
+          -0.0305,
+          0.088402,
+          1.818563
+        ],
+        "B_HairCloth01_00": [
+          -0.030464,
+          0.088386,
+          1.819562
+        ],
+        "B_HairCloth01_01": [
+          -0.032762,
+          0.089397,
+          1.756312
+        ],
+        "B_HairCloth01_end": [
+          -0.036265,
+          0.101633,
+          1.694304
+        ],
+        "B_HairCloth02_start": [
+          0.0305,
+          0.088402,
+          1.818563
+        ],
+        "B_HairCloth02_00": [
+          0.030464,
+          0.088386,
+          1.819562
+        ],
+        "B_HairCloth02_01": [
+          0.032757,
+          0.089396,
+          1.756312
+        ],
+        "B_HairCloth02_end": [
+          0.036251,
+          0.101633,
+          1.694304
+        ],
+        "B_HairCloth03_start": [
+          0.0815,
+          0.022198,
+          1.818598
+        ],
+        "B_HairCloth03_00": [
+          0.0815,
+          0.022198,
+          1.819598
+        ],
+        "B_HairCloth03_01": [
+          0.0815,
+          0.022193,
+          1.752498
+        ],
+        "B_HairCloth03_end": [
+          0.0815,
+          0.022188,
+          1.685398
+        ],
+        "CoatCloth_00_start": [
+          -0.151,
+          -0.034562,
+          1.59918
+        ],
+        "CoatCloth_00_00": [
+          -0.151,
+          -0.034562,
+          1.59918
+        ],
+        "CoatCloth_00_01": [
+          -0.069879,
+          -0.07092,
+          1.611766
+        ],
+        "CoatCloth_00_02": [
+          -0.065461,
+          -0.114868,
+          1.503748
+        ],
+        "CoatCloth_00_03": [
+          -0.072483,
+          -0.137837,
+          1.394558
+        ],
+        "CoatCloth_00_04": [
+          -0.100206,
+          -0.160819,
+          1.224837
+        ],
+        "CoatCloth_00_05": [
+          -0.14172,
+          -0.199136,
+          1.043744
+        ],
+        "CoatCloth_00_06": [
+          -0.17743,
+          -0.240112,
+          0.872042
+        ],
+        "CoatCloth_00_07": [
+          -0.214976,
+          -0.278028,
+          0.690314
+        ],
+        "CoatCloth_00_end": [
+          -0.270387,
+          -0.322203,
+          0.512946
+        ],
+        "CoatCloth_01_start": [
+          -0.1896,
+          -0.086962,
+          1.41078
+        ],
+        "CoatCloth_01_00": [
+          -0.189695,
+          -0.086949,
+          1.411776
+        ],
+        "CoatCloth_01_01": [
+          -0.172072,
+          -0.089361,
+          1.226427
+        ],
+        "CoatCloth_01_02": [
+          -0.203773,
+          -0.10167,
+          1.043054
+        ],
+        "CoatCloth_01_03": [
+          -0.236082,
+          -0.115855,
+          0.860126
+        ],
+        "CoatCloth_01_04": [
+          -0.277487,
+          -0.134842,
+          0.680409
+        ],
+        "CoatCloth_01_end": [
+          -0.34651,
+          -0.152715,
+          0.509051
+        ],
+        "CoatCloth_02_start": [
+          -0.2085,
+          0.030638,
+          1.33078
+        ],
+        "CoatCloth_02_00": [
+          -0.208546,
+          0.030753,
+          1.331773
+        ],
+        "CoatCloth_02_01": [
+          -0.200928,
+          0.011716,
+          1.168253
+        ],
+        "CoatCloth_02_02": [
+          -0.235296,
+          0.016175,
+          1.001108
+        ],
+        "CoatCloth_02_03": [
+          -0.269073,
+          0.020174,
+          0.836996
+        ],
+        "CoatCloth_02_04": [
+          -0.298651,
+          0.025853,
+          0.669076
+        ],
+        "CoatCloth_02_end": [
+          -0.346702,
+          0.037472,
+          0.50705
+        ],
+        "CoatCloth_03_start": [
+          -0.1214,
+          0.174438,
+          1.38048
+        ],
+        "CoatCloth_03_00": [
+          -0.121611,
+          0.174688,
+          1.381425
+        ],
+        "CoatCloth_03_01": [
+          -0.083242,
+          0.129268,
+          1.20994
+        ],
+        "CoatCloth_03_02": [
+          -0.087948,
+          0.127846,
+          1.028006
+        ],
+        "CoatCloth_03_03": [
+          -0.105033,
+          0.149264,
+          0.848283
+        ],
+        "CoatCloth_03_04": [
+          -0.123765,
+          0.176374,
+          0.671325
+        ],
+        "CoatCloth_03_end": [
+          -0.146575,
+          0.23464,
+          0.49978
+        ],
+        "CoatCloth_04_start": [
+          0.102,
+          0.156538,
+          1.35988
+        ],
+        "CoatCloth_04_00": [
+          0.102139,
+          0.156767,
+          1.360844
+        ],
+        "CoatCloth_04_01": [
+          0.07835,
+          0.117628,
+          1.196507
+        ],
+        "CoatCloth_04_02": [
+          0.088012,
+          0.130293,
+          1.01621
+        ],
+        "CoatCloth_04_03": [
+          0.102556,
+          0.160742,
+          0.841845
+        ],
+        "CoatCloth_04_04": [
+          0.121032,
+          0.206044,
+          0.668518
+        ],
+        "CoatCloth_04_end": [
+          0.144639,
+          0.252978,
+          0.497715
+        ],
+        "CoatCloth_05_start": [
+          0.1929,
+          0.021838,
+          1.33248
+        ],
+        "CoatCloth_05_00": [
+          0.192874,
+          0.021889,
+          1.333478
+        ],
+        "CoatCloth_05_01": [
+          0.197254,
+          0.013029,
+          1.162864
+        ],
+        "CoatCloth_05_02": [
+          0.233204,
+          0.025075,
+          0.994173
+        ],
+        "CoatCloth_05_03": [
+          0.279986,
+          0.042351,
+          0.831757
+        ],
+        "CoatCloth_05_04": [
+          0.30127,
+          0.046933,
+          0.659427
+        ],
+        "CoatCloth_05_end": [
+          0.341372,
+          0.064922,
+          0.49293
+        ],
+        "CoatCloth_06_start": [
+          0.1957,
+          -0.089762,
+          1.40578
+        ],
+        "CoatCloth_06_00": [
+          0.195833,
+          -0.089812,
+          1.40677
+        ],
+        "CoatCloth_06_01": [
+          0.171001,
+          -0.080592,
+          1.222464
+        ],
+        "CoatCloth_06_02": [
+          0.211817,
+          -0.088512,
+          1.037991
+        ],
+        "CoatCloth_06_03": [
+          0.257342,
+          -0.097309,
+          0.857037
+        ],
+        "CoatCloth_06_04": [
+          0.287663,
+          -0.103641,
+          0.672823
+        ],
+        "CoatCloth_06_end": [
+          0.358724,
+          -0.109947,
+          0.498452
+        ],
+        "CoatCloth_07_start": [
+          0.156,
+          -0.034562,
+          1.59918
+        ],
+        "CoatCloth_07_00": [
+          0.156,
+          -0.034562,
+          1.59918
+        ],
+        "CoatCloth_07_01": [
+          0.0697,
+          -0.069262,
+          1.601581
+        ],
+        "CoatCloth_07_02": [
+          0.069148,
+          -0.119435,
+          1.498549
+        ],
+        "CoatCloth_07_03": [
+          0.083694,
+          -0.141708,
+          1.388827
+        ],
+        "CoatCloth_07_04": [
+          0.111232,
+          -0.160716,
+          1.218381
+        ],
+        "CoatCloth_07_05": [
+          0.159378,
+          -0.190663,
+          1.036515
+        ],
+        "CoatCloth_07_06": [
+          0.214349,
+          -0.223293,
+          0.855787
+        ],
+        "CoatCloth_07_07": [
+          0.263341,
+          -0.251237,
+          0.672258
+        ],
+        "CoatCloth_07_end": [
+          0.310672,
+          -0.280898,
+          0.501144
+        ],
+        "CoatCoverCloth_00_start": [
+          -0.2232,
+          0.104838,
+          1.63638
+        ],
+        "CoatCoverCloth_00_00": [
+          -0.223145,
+          0.104619,
+          1.637355
+        ],
+        "CoatCoverCloth_00_end": [
+          -0.23361,
+          0.146438,
+          1.45077
+        ],
+        "CoatCoverCloth_01_start": [
+          -0.1041,
+          0.124238,
+          1.65478
+        ],
+        "CoatCoverCloth_01_00": [
+          -0.104072,
+          0.123858,
+          1.655705
+        ],
+        "CoatCoverCloth_01_end": [
+          -0.109799,
+          0.201185,
+          1.467232
+        ],
+        "CoatCoverCloth_02_start": [
+          0.0816,
+          0.125438,
+          1.653481
+        ],
+        "CoatCoverCloth_02_00": [
+          0.08171,
+          0.124995,
+          1.654371
+        ],
+        "CoatCoverCloth_02_end": [
+          0.059674,
+          0.213808,
+          1.475521
+        ],
+        "CoatCoverCloth_03_start": [
+          0.2168,
+          0.109638,
+          1.62948
+        ],
+        "CoatCoverCloth_03_00": [
+          0.216899,
+          0.109359,
+          1.630436
+        ],
+        "CoatCoverCloth_03_end": [
+          0.199134,
+          0.159572,
+          1.458287
+        ],
+        "CollarCloth_00_00": [
+          -0.069879,
+          -0.07092,
+          1.611766
+        ],
+        "CollarCloth_00_end": [
+          -0.113523,
+          -0.078166,
+          1.694364
+        ],
+        "CollarCloth_01_00": [
+          -0.0875,
+          0.028438,
+          1.65828
+        ],
+        "CollarCloth_02_00": [
+          0.0875,
+          0.028438,
+          1.65828
+        ],
+        "CollarCloth_03_00": [
+          0.0697,
+          -0.069262,
+          1.601581
+        ],
+        "CollarCloth_03_end": [
+          0.114837,
+          -0.081956,
+          1.69329
+        ],
+        "I_HairCloth00_start": [
+          -0.085,
+          -0.030017,
+          1.798547
+        ],
+        "I_HairCloth00_00": [
+          -0.085,
+          -0.030017,
+          1.799547
+        ],
+        "I_HairCloth00_01": [
+          -0.085,
+          -0.030017,
+          1.752147
+        ],
+        "I_HairCloth00_end": [
+          -0.085,
+          -0.030017,
+          1.704747
+        ],
+        "I_HairCloth01_start": [
+          0.085,
+          -0.030017,
+          1.798547
+        ],
+        "I_HairCloth01_00": [
+          0.085,
+          -0.030017,
+          1.799547
+        ],
+        "I_HairCloth01_01": [
+          0.085,
+          -0.030017,
+          1.752147
+        ],
+        "I_HairCloth01_end": [
+          0.085,
+          -0.030017,
+          1.704747
+        ],
+        "L_HairCloth_start": [
+          0.0243,
+          -0.062782,
+          1.92401
+        ],
+        "L_HairCloth_00": [
+          0.023928,
+          -0.062219,
+          1.924748
+        ],
+        "L_HairCloth_01": [
+          0.046369,
+          -0.096154,
+          1.88024
+        ],
+        "L_HairCloth_02": [
+          0.051957,
+          -0.104085,
+          1.830681
+        ],
+        "L_HairCloth_end": [
+          0.051099,
+          -0.10353,
+          1.782092
+        ],
+        "R_HairCloth_start": [
+          -0.0243,
+          -0.062782,
+          1.92401
+        ],
+        "R_HairCloth_00": [
+          -0.023928,
+          -0.062219,
+          1.924748
+        ],
+        "R_HairCloth_01": [
+          -0.04636,
+          -0.096159,
+          1.880239
+        ],
+        "R_HairCloth_02": [
+          -0.051939,
+          -0.104097,
+          1.83068
+        ],
+        "R_HairCloth_end": [
+          -0.051072,
+          -0.103548,
+          1.782091
+        ],
+        "ShirtCollarCloth00_start": [
+          -0.0495,
+          -0.077862,
+          1.55648
+        ],
+        "ShirtCollarCloth00_00": [
+          -0.04911,
+          -0.077435,
+          1.557296
+        ],
+        "ShirtCollarCloth00_end": [
+          -0.023094,
+          -0.048894,
+          1.611801
+        ],
+        "ShirtCollarCloth01_start": [
+          0.0676,
+          -0.074162,
+          1.55358
+        ],
+        "ShirtCollarCloth01_00": [
+          0.06722,
+          -0.073793,
+          1.554429
+        ],
+        "ShirtCollarCloth01_end": [
+          0.039931,
+          -0.047222,
+          1.615411
+        ],
+        "StomatchCloth_start": [
+          0.0,
+          -0.032509,
+          1.28371
+        ],
+        "StomatchCloth_00": [
+          0.0,
+          -0.032402,
+          1.284705
+        ],
+        "StomatchCloth_end": [
+          0.0,
+          -0.136502,
+          1.295903
+        ],
+        "T_HairCloth00_start": [
+          -0.0245,
+          -0.033035,
+          1.935242
+        ],
+        "T_HairCloth00_00": [
+          -0.023737,
+          -0.033026,
+          1.935888
+        ],
+        "T_HairCloth00_01": [
+          -0.072432,
+          -0.033588,
+          1.89467
+        ],
+        "T_HairCloth00_02": [
+          -0.081308,
+          -0.033422,
+          1.829371
+        ],
+        "T_HairCloth00_end": [
+          -0.081889,
+          -0.033057,
+          1.762475
+        ],
+        "T_HairCloth01_start": [
+          -0.0191,
+          0.006492,
+          1.939907
+        ],
+        "T_HairCloth01_00": [
+          -0.018337,
+          0.006218,
+          1.940492
+        ],
+        "T_HairCloth01_01": [
+          -0.070077,
+          0.024794,
+          1.900809
+        ],
+        "T_HairCloth01_02": [
+          -0.085151,
+          0.030921,
+          1.832213
+        ],
+        "T_HairCloth01_end": [
+          -0.083599,
+          0.030992,
+          1.76273
+        ],
+        "T_HairCloth02_start": [
+          -0.0096,
+          0.01961,
+          1.938639
+        ],
+        "T_HairCloth02_00": [
+          -0.009273,
+          0.018788,
+          1.939105
+        ],
+        "T_HairCloth02_01": [
+          -0.032427,
+          0.076992,
+          1.906107
+        ],
+        "T_HairCloth02_02": [
+          -0.038163,
+          0.091326,
+          1.837319
+        ],
+        "T_HairCloth02_end": [
+          -0.038103,
+          0.091153,
+          1.765319
+        ],
+        "T_HairCloth03_start": [
+          0.0096,
+          0.01961,
+          1.938639
+        ],
+        "T_HairCloth03_00": [
+          0.009273,
+          0.018788,
+          1.939105
+        ],
+        "T_HairCloth03_01": [
+          0.032413,
+          0.076992,
+          1.906099
+        ],
+        "T_HairCloth03_02": [
+          0.038133,
+          0.091322,
+          1.837308
+        ],
+        "T_HairCloth03_end": [
+          0.038065,
+          0.091143,
+          1.765308
+        ],
+        "T_HairCloth04_start": [
+          0.0191,
+          0.006492,
+          1.939907
+        ],
+        "T_HairCloth04_00": [
+          0.018337,
+          0.006218,
+          1.940493
+        ],
+        "T_HairCloth04_01": [
+          0.070076,
+          0.024795,
+          1.900809
+        ],
+        "T_HairCloth04_02": [
+          0.085145,
+          0.030912,
+          1.832211
+        ],
+        "T_HairCloth04_end": [
+          0.083593,
+          0.03097,
+          1.762728
+        ],
+        "T_HairCloth05_start": [
+          0.0245,
+          -0.033035,
+          1.935242
+        ],
+        "T_HairCloth05_00": [
+          0.023737,
+          -0.033026,
+          1.935888
+        ],
+        "T_HairCloth05_01": [
+          0.072436,
+          -0.033593,
+          1.894675
+        ],
+        "T_HairCloth05_02": [
+          0.08132,
+          -0.033428,
+          1.829377
+        ],
+        "T_HairCloth05_end": [
+          0.081912,
+          -0.033064,
+          1.762481
+        ],
+        "WaistCloth_start": [
+          0.0,
+          0.32,
+          1.1091
+        ],
+        "WaistCloth_00": [
+          0.0,
+          0.320049,
+          1.110099
+        ],
+        "WaistCloth_end": [
+          0.0,
+          -0.151679,
+          1.133335
+        ]
+      }
+    }
+  }
+}

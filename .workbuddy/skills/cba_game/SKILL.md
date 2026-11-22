@@ -12,6 +12,19 @@ tool_providers:
         confidence: partial
     unresolved_events:
       - pre_tool
+  # 第二个 UE 编辑器实例（GASP 参考项目，端口 8001）。独立 server key，
+  # 不声明就会退化成「未知工具」被 tool_effects_unresolved 拒掉。
+  # 职责与 ue-editor-mcp 相同：优先用于**只读**对照（读参考项目的资产配置），
+  # 因此能力集保持一致，写入同样需要经过 pre_tool 评估。
+  - id: ue-editor-2-mcp
+    tool_glob: "mcp__ue-editor-2__*"
+    capabilities:
+      - ue.asset.edit
+    effects:
+      - event: pre_tool
+        confidence: partial
+    unresolved_events:
+      - pre_tool
   # 客户端自带的 MCP/连接器只读诊断工具。它们不碰仓库，但如果不声明 provider，
   # 调用会被判 tool_effects_unresolved:no_effective_provider 拒绝——结果是
   # "排查 MCP 是否连上"这件事本身被门禁挡住（2026-10-25 实际踩到两次）。
@@ -75,6 +88,14 @@ tool_providers:
     capabilities: []
     effects: []
     unresolved_events: []
+# 受信脚本路径根：这些路径下的 .py 被 `python <script>` 调用时视为受信包装器，
+# 不判为 python_script_effects_unresolved。判据是**路径归属**，不是脚本名清单——
+# 名字清单会随脚本增删漂移，导致合法新脚本被拒、每次都要改受保护机制。
+# 新增工具脚本放进这些根即可，不需要改 harness/scripts/operation_normalizer.py。
+# 前提：该路径的写入本身需要人工确认（控制面）。可写目录不能做信任根，否则
+# 「写一个脚本再执行」就能绕过全部 pre_write 门禁。
+trusted_script_roots:
+  - "harness/scripts/**"
 constraints:
   - id: project.generated.intermediate-readonly
     evaluator: path_glob
@@ -217,6 +238,24 @@ constraints:
       path_pattern: "**/*.umap"
     action: deny
     reason: ".umap mutation requires a provider with ue.asset.edit capability"
+  # 编辑器操作的入口唯一性（2026-11-22 定案）。上面两条 capability 约束靠 pre_write
+  # 的路径证据生效，而 rider 的 ue_execute_python / 引擎的 call_tool 把路径藏在源码字符串里，
+  # 拿不到证据 —— 那 566 个资产就是这样绕过 AssetToolset 删掉的。这条按入口本身拦，
+  # 不依赖 payload 里有没有路径。
+  #
+  # 为什么暂时是 warn 而不是 deny：`_unresolved_event_blockers` 会把**任何** action:deny 且
+  # when 匹配的非豁免 evaluator 记为 blocker，于是 ue-editor 的 pre_tool（provider 只声明
+  # partial，永远 unresolved）会被这条连坐拒绝 —— 实测确认过。结果是唯一合法入口被自己的
+  # 规则堵死。升回 deny 前必须先让 harness 对 script 约束做精确求值（脚本只依赖
+  # source_tool / command，不依赖未知副作用），那属于机制变更，需单独决策。
+  - id: project.editor.operations-via-ue-mcp
+    evaluator: script
+    when: pre_tool
+    data:
+      script: "checks/check_editor_tool_origin.py"
+      timeout: 10
+    action: warn
+    reason: "editor operations must go through the ue-editor MCP provider"
   - id: project.engine.no-hardcoded-path
     evaluator: script
     when: pre_write
@@ -240,6 +279,7 @@ constraints:
       script: "checks/check_gf_location.py"
       timeout: 10
       gf_root: ["Plugins", "GameFeatures"]
+      path_patterns: ["**/*.uplugin"]
     action: deny
   - id: project.arch.gf-dependency
     evaluator: script
@@ -248,6 +288,7 @@ constraints:
       script: "checks/check_gf_dependency.py"
       timeout: 10
       gf_root: ["Plugins", "GameFeatures"]
+      path_patterns: ["**/*.uplugin"]
     action: deny
   - id: project.code.generated-include-last
     evaluator: script
@@ -255,6 +296,7 @@ constraints:
     data:
       script: "checks/check_generated_include.py"
       timeout: 10
+      path_patterns: ["**/*.cpp"]
     action: deny
     reason: "#include .generated.h must be the last include in every .cpp"
   - id: project.code.ue-naming-prefix
@@ -263,6 +305,7 @@ constraints:
     data:
       script: "checks/check_ue_naming.py"
       timeout: 10
+      path_patterns: ["**/*.h", "**/*.hpp"]
     action: deny
     reason: "UCLASS/USTRUCT/UENUM name must match UE prefix convention"
   - id: project.governance.spec-required-for-code
@@ -271,7 +314,7 @@ constraints:
     data:
       script: "checks/check_spec_required.py"
       timeout: 10
-      code_paths: ["Source/**", "Plugins/**", "Content/Python/**"]
+      path_patterns: ["Source/**", "Plugins/**", "Content/Python/**"]
     action: deny
     reason: "code write blocked: no active spec selected; build a spec first and activate it via state"
 ---
@@ -344,6 +387,11 @@ python harness/scripts/launch_editor.py
 1. `python harness/scripts/build_editor.py`  → 编译（指纹未变且上次成功时秒级跳过 UBT；`--force` 强制全量）
 2. `python harness/scripts/launch_editor.py` → 启动验证
 
+需要更便宜的分级验证（只改 `.Build.cs` / 单个 `.cpp` / 单个模块，想避开全量重链）时，
+分级判据见引擎自带的 `Engine/Extras/AgentTools/Skills/unreal-build-diagnosis/SKILL.md`：
+`JsonExport` → `-SingleFile` → `-Module <M> -NoLink` → 全量，逐级上升。本节不重复维护这份通用知识，
+只保留项目特有的三件事：编译输入指纹、`--force` 语义、以及 `launch_editor.py` 的启动烟雾测试。
+
 ## 载荷编码（认知约束，2026-09-10 重写）
 
 hook 通道与 gate 通道的载荷编码已修复；历史「长载荷截断」归因是误判，不再成立。
@@ -385,18 +433,151 @@ hook 通道与 gate 通道的载荷编码已修复；历史「长载荷截断」
    active spec 的 `required_skills`——该写入本身就是逐次 ask——然后重跑 `--context`。
    **不要**再靠清空 `active_spec` 绕路：那条路会把 spec 驱动的 blast radius 一并
    卸掉，属于历史上死锁的临时出口，现已不需要。
+5. **开工前置：`active_spec` 非空时，先读它的 `required_skills` 并实际加载**
+   （2026-11-22 事故）。`active_spec` 是 spec 驱动的唯一 task selector，但
+   **`required_skills` 目前只是声明，不是门禁**——没有任何机制会拦住「不加载就直接动手」。
+   事故实例：`active_spec: specs/dmc-retarget-pipeline.md` 明确要求 `dmc-retarget`，
+   而 `active_skills` 为空，于是整场用错流水线（把 330 骨 rig 的动画套到 91 骨骨架上），
+   直到从已验收资产反查来源才发现。开工三步：
+   - 读 `harness/state/harness_state.json` 的 `active_spec`
+   - 读该 spec 的 `required_skills`，用 Skill 工具逐个加载，并把它们写进 `active_skills`
+     （与 `required_skills` 保持一致）
+   - 任务结束后按既有约定清回 `active_skills: []`
+   **这是认知约束，不是门禁**：`require_active_skill` 只覆盖 `.workbuddy/skills/**`
+   等治理路径的**写入**，不覆盖 `Saved/**`、`E:/GitHub/**` 或 UE 内的操作。
+   漏加载不会被拦，只会做错事。
+6. **复用「已跑通的管线」前，先证明它确实是产出已验收资产的那条**（2026-11-22）。
+   判据只认 provenance，不认 docstring 自述、不认目录相邻、不认文件时间、不认自己的旧笔记。
+   做法是从**已验收的成品反查来源**：UE 资产用
+   `asset_import_data.script_get_first_filename()`；其他场景用产物内嵌的来源字段或报告。
+   反例：拿同一个错误脚本自己产出的 `bake_report.json` 去比对它的新输出，属于循环论证，
+   越比对越确信，方向全错。
 
 ## 编译失败重试纪律（2026-08-10 治理修复）
 
 同一环境性编译失败（UBA 残留锁、编辑器占用引擎 dll 致 LNK1104 等）连续 2 次后，AI 必须停止自动重试/探测，明确报告根因并等待人工处理；禁止反复重试或换工具绕过。
 
-## MCP 工具集能力（2026-08-10 调研）
+## MCP 工具集能力
 
-- `SettingsFrameworkToolset`：只能创建/填充 USettingCollection 资产，不能创建 WBP
-- `UMGToolSet`：可 CreateWidgetBlueprint / AddWidget / CompileWidgetBlueprint，能搭 WBP widget 树
+toolset 清单与具体能力**以 `list_toolsets` / `describe_toolsets` 实时为准**。本节只记稳定边界，
+不缓存静态能力表——任何手抄清单都会过期。
+
+**规模基线（2026-11-22 实测，server `unreal-mcp` 5.9.0-0，MCP 协议 2025-06-18）**：
+
+| 层 | 数量 | 怎么查 |
+|---|---|---|
+| 顶层工具（不属于任何 toolset） | **70** | `tools/list`；`ToolSearch` 按名检索 |
+| toolset | **120** | `list_toolsets` |
+| toolset 内工具 | **1991** | `describe_toolsets`（不带 schemas） |
+| 可调用总数 | **2061** | — |
+
+两层结构要分清：**顶层工具**直接调用（`mcp__ue-editor__ImportAsset` 之类），**toolset 工具**
+必须经 `call_tool` 带 `toolset_name`。只看 `list_toolsets` 会漏掉那 70 个顶层工具。
+按关键词检索不到时不要断言"工具不存在"——用 `tool_names` 显式取 schema 再真调一次
+（2026-11-22 就因此误判过 ue-editor「未注册」）。
+
+稳定边界：
+
+- `SettingsFrameworkToolset`：只创建/填充 `USettingCollection` 资产，不提供 WBP 创建能力。
+  这是**该 toolset 的边界**，不是整个 MCP 通道的边界。
+- 建/改/编译 WBP 走 `UMGEditor.WidgetBlueprintEditorSubsystem`；`UMGToolSet` 在 5.9 已不存在，
+  其工具并入 UMGEditor（判据：`Engine/Plugins/Experimental/Toolsets/UE59-DISABLED.md:32`）。
 - `MVVMToolset`：配置 WidgetBlueprint 的 MVVM（ViewModel / 属性 / 事件绑定）
-- `editor_toolset.ObjectTools`：list/get/set_properties 设置任意对象属性
-- 编辑器运行期间引擎 dll 被占用 → 编译 LNK1104 失败；MCP 工作流与编译门禁互斥：用 MCP 时避免触发编译，编译前先关编辑器
+- `EditorToolset.ObjectToolset`：list/get/set_properties 设置任意对象属性
+- `EditorToolset.AssetToolset`：资产增删改查 + `FixUpRedirectors` + `ValidateAssets`，
+  是删/移 `.uasset` 的正解（24 个工具，含 `Delete` / `Move` / `FindAssets`）
+
+### FBX 动画导入：唯一正确路径（2026-11-22 实测定案）
+
+**走 FbxFactory 动画专用路 + `import_uniform_scale=100`**。它只产 1 个 AnimSequence，
+名字等于 `destination_name`，单位与手动 Import 逐位一致。完整配方、命名规则和门禁在
+`dmc-retarget` 技能「第五步：导入 UE」——**不要在这里重新推导**。
+
+四条路横向对照（同一 FBX、同一骨架，`head` 世界 Z）：
+
+| 路径 | 产出 | 名字 | 单位 |
+|---|---|---|---|
+| **FbxFactory `FBXIT_ANIMATION` + scale=100** | **1 个动画** | **= `destination_name`** | **169.33 ✅** |
+| `SkeletalMeshToolset.ImportFile`（Interchange 克隆项目栈） | 网格 + 动画 | `<name>` / `_Anim` | 169.33 ✅ |
+| `ImportAnimationOnly` / Interchange 动画专用 | 1 个动画 | `<name>` / `_Anim` | **1.69 ❌ 丢 ×100** |
+| FbxFactory 动画专用但 scale=1 | 1 个动画 | — | 1.69 ❌ |
+
+两个必须记住的反直觉点：
+
+- **单位差在 FBX，不在导入库**。烘焙产物是「米制数值 + 声明 `UnitScaleFactor=1.0`（厘米）」，
+  所以导入端必须补 ×100；换任何「看起来更原生」的导入 API 都不会自动补。
+- **Python 属性名没有 `b_` 前缀**（`convert_scene_unit` / `import_uniform_scale`）。
+  `Content/Python/dmc_importer.py:120` 写的 `b_convert_scene_unit` 一直在 try/except 里
+  AttributeError，那两行从未生效。
+
+### 编辑器操作入口唯一性（2026-11-22）
+
+**凡是发生在 UE 编辑器进程里的行为，入口只能是 `ue-editor` / `ue-editor-2` MCP provider**
+（`mcp__ue-editor__*` / `mcp__ue-editor-2__*`）。rider 的 `mcp__rider__ue_*` 与 shell 的
+`run_editor_job.py` 都不再是合法代理，即使它们跑得通。
+
+为什么不靠两条 capability 约束兜住：`project.asset.uasset-editor-capability` 是 `pre_write`
+时机，靠 payload 里的**路径**匹配 `**/*.uasset`。`ue_execute_python` 的 payload 是
+`{script, timeoutMs}`，路径在 Python 源码字符串里 → 提取不到 → 约束不触发。
+实测代价：2026-11-22 用该通道删除 566 个动画资产，全程零门禁。
+
+所以这条按**入口**判，不按路径判：
+
+| 入口 | 裁决 | 首选工具 |
+|---|---|---|
+| `mcp__ue-editor__*` / `mcp__ue-editor-2__*` | 放行 | 资产 `EditorToolset.AssetToolset.Delete`；磁盘文件 `FileSystemToolset.DeleteFile` |
+| `mcp__rider__ue_*` | **deny** | 改用上表 |
+| shell 命令含 `run_editor_job.py` | **deny** | 改用上表 |
+| `mcp__rider__` 的 IDE 侧工具（`xdebug_*` / `get_file_problems` / `build_solution_*`） | 放行 | 它们不碰编辑器进程 |
+
+约束 id `project.editor.operations-via-ue-mcp`，实现 `checks/check_editor_tool_origin.py`，
+判据是 `ctx.source_tool` 前缀与 `ctx.command` 标记，不依赖任何路径证据。
+
+**当前是 `action: warn`，不是 deny**，两个原因都已实测：
+
+1. **机制冲突**：`_unresolved_event_blockers`（`harness/scripts/scope_guard.py:3733`）把任何
+   `action:deny` 且 when 匹配的非豁免 evaluator 记为 blocker。`ue-editor` 的 provider 只声明
+   `pre_tool: partial`，其 pre_tool 永远 unresolved —— 这条 deny 会连坐拒绝**唯一合法入口**。
+   手工喂 payload 验证过：`mcp__ue-editor__list_toolsets` 被判
+   `HARNESS_OPERATION_UNRESOLVED`。升回 deny 前必须先让 harness 对 `script` 约束做精确求值
+   （脚本只依赖 source_tool / command，不依赖未知副作用），属机制变更，单独决策。
+2. **客户端 hook 未执行**：本会话真调 `mcp__rider__ue_execute_python` 直接跑通、没有 deny；
+   而把同一 shape 的 payload 直接喂给 `scope_guard --hook-stdin`，脚本能正确命中
+   （`editor operations must go through the ue-editor MCP provider`）。规则与脚本都正常，
+   缺的是客户端加载 hook。
+
+已知边界（不得描述成已强制）：
+
+- `ue-editor` 自己的 `PythonScriptingTools` 同样是任意 Python。这条规则统一的是**归属**，
+  不是"只许调受控工具"；资产变更仍应优先走 `AssetToolset` / `FileSystemToolset`。
+- 在 `warn` + hook 未执行的双重前提下，这条目前**只是认知约束**。
+
+## 故障排查路由（症状 → 先查哪里）
+
+遇到下列症状时**先按表查，不要从头猜**。root skill 始终生效，这张表是兜底入口——
+否则「已固化的排查流程写在某个 workflow skill 正文里，但没有触发词」= 等于没写
+（2026-11-22 实际踩到：编辑器卡在断点上，agent 反复重试 MCP 而不去查 xdebug）。
+
+| 症状 | 第一步 | 依据 / 工具 |
+|---|---|---|
+| UE 编辑器无响应、MCP 全部超时、`fetch failed` | 查是否被断点暂停 | `mcp__rider__xdebug_get_debugger_status` → `xdebug_get_threads` → `xdebug_get_stack` → `xdebug_control_session(RESUME)`。**不要静音断点**，静音只藏问题。详见 `rider` skill 的「调试会话暂停 → 编辑器冻结」 |
+| 同上，但表现是「`mcp__ue-editor__*` 返回 `internal_error`」「进程活着但内存连续 20 s 一个字节都不变」「某个进度数字长时间不动」 | **同一个答案：先查断点**（`xdebug_get_debugger_status`） | 这些是断点暂停的**另一种长相**，不是死锁、不是 OOM。实测（2026-11-22 第二次踩）：MCP 报 `Streamable HTTP error: internal_error`、任务列表停在 64、内存 2,074,416 K 连续 20 s 完全不变——三项加起来被我判成 Slate 重入死锁，实际栈顶是 `InterchangeAnimSequenceFactory.cpp:632`，命中的是启用的 `CMakeExceptionBreakpoint`。**「内存不变」不能用来区分死锁和断点**：断点暂停时进程被调试器冻住，内存当然一个字节都不变。判据只有一个，就是 `xdebug_get_debugger_status` 返回 `paused`。**任何情况下都不要先杀编辑器进程**——杀完 Rider 会话变成僵尸（`RESUME` 仍回 `running` 但进程已不存在），还会丢掉本可 resume 继续的现场 |
+| `mcp__ue-editor__*` 全部返回 `showing a modal dialog` | 编辑器有模态窗口（导入/保存对话框） | 这是适配层 fail-closed，不是权限或断连。让用户关窗；期间可用 `mcp__rider__take_screenshot` 截图、`mcp__rider__ue_execute_python` 执行只读代码 |
+| 导入的动画尺寸差 100 倍（人物 1.7 cm 高） | 量单位，别改参数 | 烘焙产物是米制数值，导入端必须 `import_uniform_scale=100`。走 FbxFactory 动画专用路，配方见 `dmc-retarget`「第五步」。`DiagnoseRigScale` 可看 `VERDICT`。`ImportAnimationOnly` / Interchange 动画专用**必然丢 ×100** |
+| 动画播放时腿成细棍、躯干压扁 | 骨骼 roll 不匹配（用错流水线） | 见 `dmc-retarget` skill；判据是 `comp.get_num_bones()` + 从已验收资产反查 `asset_import_data.script_get_first_filename()` |
+| MCP 工具报 `no_effective_provider` | 对应 workflow skill 没激活 | 检查 `scope_guard.py --context` 的 `active_skills`；provider 只在 skill effective 时进表 |
+
+**MCP 与编译的关系**（原「互斥」结论按改动类型拆分，2026-11-11 校准）：
+
+| 改了什么 | 是否需要关编辑器 | 依据 |
+|---|---|---|
+| 仅 `.uproject` / `.uplugin` / `.ini` | 不需要。UBT 判 up-to-date 约 39s，不触发重链 | 2026-09-29 实测；指纹仍会因描述符变更而过期 |
+| 项目 C++ 需重链 | 必须完全退出编辑器：`UnrealEditor-cba_game.dll` 被锁 → `LNK1104` | 2026-10-28 实测 |
+| 编辑器窗口消失但进程仍在（僵尸） | `taskkill //F //PID`；优雅结束无效 | 2026-10-28 实测 |
+| Live Coding 活着 | UBT 直接拒编（HotReload 全局 mutex）。`build_editor.py` 已加 `-NoHotReloadFromIDE` 短路；该参数只暴露链接错误，**不解决 dll 锁** | 2026-10-28 实测 |
+
+结论：触发编译是否安全，取决于改的是描述符还是 C++，而不是「用没用 MCP」。
+不得把 Live Coding 当作「编辑器可一直开着」的依据。
 
 ### MCP 工具参数命名转换（2026-09-10 源码校准）
 
@@ -478,11 +659,12 @@ UE 的 MCP server 跑在**编辑器进程内**（本项目 `ue-editor` → `http
 
 1. 会话开始、以及每次重启编辑器后，先用 `ToolSearch` 确认 `mcp__ue-editor__*` 是否存在。
 2. 不存在 → 明确告诉用户在 WorkBuddy 连接器面板重新启用 `ue-editor`；AI 不能自行注册或重连。
-3. 在 MCP 恢复前，编辑器内操作用**不受 MCP 影响的等价通道**：
-   `Saved/dmc_job.json` + `init_unreal.py` 的 ticker，或
-   `harness/scripts/run_editor_job.py --watch <marker> --timeout N`。
-   这两条和 MCP 一样都是"在活着的编辑器进程里跑 Python"，MCP 只是省掉落 job 文件。
-4. 不要因为连不上 MCP 就改用人工手点、让用户代劳或停下来等。
+3. 在 MCP 恢复前，**不得**改用替代通道操作编辑器。`Saved/dmc_job.json` +
+   `init_unreal.py` ticker 与 `harness/scripts/run_editor_job.py` 都能在活着的编辑器进程里
+   跑任意 Python —— 它们绕开 `ue-editor` 的工具面，因此**不是**等价通道。2026-11-22 之前这条
+   写成"等价"，代价是 566 个资产经 `ue_execute_python` 删除、`AssetToolset` 全程未参与。
+   现在由 `project.editor.operations-via-ue-mcp`（`checks/check_editor_tool_origin.py`）拒绝。
+4. 连不上 MCP 时：明确报告阻塞并等用户恢复连接。不得让用户手点代劳，也不得换任何能进编辑器进程的入口。
 
 因此**报错里一旦四个事件齐全，就是没匹配到任何 provider**，与 provider 内部字段写错无关。
 `DeferExecuteTool` 代理路径同样依赖该前缀：还原内层名后重新过 provider 匹配，前缀写死会让

@@ -1,0 +1,297 @@
+import bpy
+import sys
+import math
+import os
+import numpy as np
+from mathutils import Vector, Matrix, Quaternion
+
+# Working directory for ReExtractor output. Override with DMC5_BUILD_DIR so the
+# script is not pinned to one machine's absolute path.
+BASE = os.environ.get("DMC5_BUILD_DIR") or r"E:/GitHub/ReExtractor/output/dmc5_build"
+argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+SRC_GLBS = argv[0].split(";")
+OUT_FBX = argv[1]
+ANIM_NAME = argv[2]
+BLEND = argv[3] if len(argv) > 3 else f"{BASE}/Nero_Mannequin.blend"
+# TWIST=1 drives lowerarm_twist_01/02 at 1/3 and 2/3 of the wrist twist.
+# Default off: the A/B in rebuild_char.py's twist-split comment shows it balloons
+# the forearm once real bend is present. Off = identity = identical to folding the
+# twist bones into lowerarm.
+TWIST_ON = os.environ.get("TWIST", "0") == "1"
+
+# ---------------------------------------------------------------- target skeleton
+bpy.ops.wm.open_mainfile(filepath=BLEND)
+tgt = bpy.data.objects["Armature"]
+scene = bpy.context.scene
+scene.render.fps = 60
+
+tgt_rest = {b.name: b.matrix_local.copy() for b in tgt.data.bones}
+
+# ---------------------------------------------------------------- source skeletons
+def import_src(path):
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=path)
+    new = [o for o in bpy.data.objects if o not in before and o.type == 'ARMATURE']
+    return new[0] if new else None
+
+sources = []
+for g in SRC_GLBS:
+    a = import_src(g)
+    if a:
+        sources.append(a)
+        print("source", g.split("/")[-1], "bones", len(a.data.bones))
+
+# CORE mapping (same table as rebuild; DMC5 L_* = character's right side)
+GAME_BONES = [
+    ("root", "root"),
+    ("Hip", "pelvis"), ("Waist", "spine_01"), ("Stomach", "spine_03"), ("Chest", "spine_05"),
+    ("Neck", "neck_01"), ("Neck_Middle", "neck_02"), ("Head", "head"),
+    ("L_Shoulder", "clavicle_r"), ("L_UpperArm", "upperarm_r"), ("L_Forearm", "lowerarm_r"), ("L_Hand", "hand_r"),
+    ("L_IndexF1", "index_01_r"), ("L_IndexF2", "index_02_r"), ("L_IndexF3", "index_03_r"),
+    ("L_MiddleF1", "middle_01_r"), ("L_MiddleF2", "middle_02_r"), ("L_MiddleF3", "middle_03_r"),
+    ("L_RingF1", "ring_01_r"), ("L_RingF2", "ring_02_r"), ("L_RingF3", "ring_03_r"),
+    ("L_PinkyF1", "pinky_01_r"), ("L_PinkyF2", "pinky_02_r"), ("L_PinkyF3", "pinky_03_r"),
+    ("L_Thumb1", "thumb_01_r"), ("L_Thumb2", "thumb_02_r"), ("L_Thumb3", "thumb_03_r"),
+    ("L_Thigh", "thigh_r"), ("L_Shin", "calf_r"), ("L_Foot", "foot_r"), ("L_Toe", "ball_r"),
+    ("R_Shoulder", "clavicle_l"), ("R_UpperArm", "upperarm_l"), ("R_Forearm", "lowerarm_l"), ("R_Hand", "hand_l"),
+    ("R_IndexF1", "index_01_l"), ("R_IndexF2", "index_02_l"), ("R_IndexF3", "index_03_l"),
+    ("R_MiddleF1", "middle_01_l"), ("R_MiddleF2", "middle_02_l"), ("R_MiddleF3", "middle_03_l"),
+    ("R_RingF1", "ring_01_l"), ("R_RingF2", "ring_02_l"), ("R_RingF3", "ring_03_l"),
+    ("R_PinkyF1", "pinky_01_l"), ("R_PinkyF2", "pinky_02_l"), ("R_PinkyF3", "pinky_03_l"),
+    ("R_Thumb1", "thumb_01_l"), ("R_Thumb2", "thumb_02_l"), ("R_Thumb3", "thumb_03_l"),
+    ("R_Thigh", "thigh_l"), ("R_Shin", "calf_l"), ("R_Foot", "foot_l"), ("R_Toe", "ball_l"),
+]
+
+# DMC5's L_* bones sit on the character's LEFT (+X, it faces -Y), and the Mannequin rig
+# names by anatomy too, so L_ must feed *_l. Keep this identical to rebuild_char.py or
+# the animation lands on mirrored bones.
+def _flip_side(name):
+    if name.endswith("_r"):
+        return name[:-2] + "_l"
+    if name.endswith("_l"):
+        return name[:-2] + "_r"
+    return name
+
+
+GAME_BONES = [(s, _flip_side(t)) for s, t in GAME_BONES]
+
+bone_src = {}
+for a in sources:
+    for s, t in GAME_BONES:
+        if s in a.data.bones and t in tgt.data.bones and t not in bone_src:
+            bone_src[t] = (a, a.data.bones[s].matrix_local.copy())
+pairs = [(s, t) for s, t in GAME_BONES if s in {b.name for a in sources for b in a.data.bones} and t in tgt.data.bones]
+# rebuild pair list against the owning armature
+pairs = []
+for t, (a, rest) in bone_src.items():
+    src_name = None
+    for s, tt in GAME_BONES:
+        if tt == t and s in a.data.bones:
+            src_name = s
+            break
+    if src_name:
+        pairs.append((src_name, t, a, rest))
+
+print("mapped pairs", len(pairs))
+# A clip exported through `animallmerged` ships Y-up while the character glb is
+# Z-up, so every rest orientation differs by a constant 90 deg about X (Hip sits at
+# (0,-1.11,-0.03) in the clip and (0,-0.03,1.11) in the character). dq below is a
+# WORLD-space delta, so it has to be re-expressed in the target's world frame before
+# it is stamped onto tgt_rest - otherwise every single bone inherits that 90 deg and
+# the whole character lands rotated (measured: 93.3 deg drift, 2.5 m vertex error).
+# The offset is recovered from the rest JOINT POSITIONS with Kabsch so bone roll
+# differences cannot pollute it, and it comes out as identity for single-part clips
+# like Nero's, leaving that build untouched.
+R_FIX = None
+if len(pairs) >= 3:
+    P = np.array([list(rest.translation) for _, _, _, rest in pairs], dtype=np.float64)
+    Q = np.array([list(tgt_rest[t].translation) for _, t, _, _ in pairs], dtype=np.float64)
+    Pc, Qc = P - P.mean(0), Q - Q.mean(0)
+    U, _s, Vt = np.linalg.svd(Pc.T @ Qc)
+    _d = np.sign(np.linalg.det(Vt.T @ U.T))
+    _R = Vt.T @ np.diag([1.0, 1.0, _d]) @ U.T
+    _q = Matrix(_R.tolist()).to_quaternion()
+    _ang = math.degrees(_q.angle)
+    print(f"world frame fix: {_ang:.2f} deg  axis={[round(v, 3) for v in _q.axis]}")
+    if _ang > 1.0:
+        R_FIX = _q
+    else:
+        print("  rest poses already share a world frame; no correction applied")
+if R_FIX is not None:
+    # The offset belongs on the REST matrices, not on dq. animallmerged writes bind
+    # poses in Y-up while its animation curves stay Z-up: the clip's Hip reads
+    # (0,-1.11,-0.03) through matrix_local but (0.03, 0.02, 1.05) through
+    # pose.bones[].matrix at the same instant. Conjugating dq instead leaves the
+    # rotation correct but injects the whole rest vector as a root offset, which
+    # drops the character 1.1 m below the floor. Re-expressing rest in the target
+    # frame fixes both: dq becomes a genuine delta and shift becomes a real offset.
+    print("  -> rest matrices re-expressed in the target frame")
+    _FM = R_FIX.to_matrix().to_4x4()
+    bone_src = {t: (a, _FM @ rest) for t, (a, rest) in bone_src.items()}
+    pairs = [(s, t, a, _FM @ rest) for s, t, a, rest in pairs]
+# A clip GLB only ships the bones its motion touches, so a target bone with no
+# source counterpart would silently keep the rest pose for the whole bake. Name
+# them instead of letting a short bone list look like a success.
+_unmapped = [t for _, t in GAME_BONES if t in tgt.data.bones and t not in bone_src]
+if _unmapped:
+    print(f"UNMAPPED target bones ({len(_unmapped)}): {_unmapped}")
+
+src_action = None
+for a in sources:
+    if a.animation_data and a.animation_data.action:
+        src_action = a.animation_data.action
+        scene = bpy.context.scene
+        break
+
+f0, f1 = 0, 34
+for a in sources:
+    if a.animation_data and a.animation_data.action:
+        r = a.animation_data.action.frame_range
+        f0, f1 = int(r[0]), int(r[1])
+        break
+print("frame range", f0, f1)
+# bake_anim samples the SCENE range, not the action range; without this the FBX
+# gets 250 frames of padding and UE rejects the file
+scene.frame_start = f0
+scene.frame_end = f1
+
+action = bpy.data.actions.new(ANIM_NAME)
+tgt.animation_data_create()
+tgt.animation_data.action = action
+
+ROOT_LIKE = {"root"}
+HIP_SRC = bone_src.get("pelvis")
+
+TWIST_CHAINS = [
+    ("l", "lowerarm_l", "hand_l", "lowerarm_twist_01_l", "lowerarm_twist_02_l"),
+    ("r", "lowerarm_r", "hand_r", "lowerarm_twist_01_r", "lowerarm_twist_02_r"),
+]
+TWIST_BONES = [b for c in TWIST_CHAINS for b in c[3:]] if TWIST_ON else []
+
+for f in range(f0, f1 + 1):
+    scene.frame_set(f)
+    for s, t, a, rest in pairs:
+        # pure rotation: to_quaternion normalises away any scale in the glTF matrices
+        dq = a.pose.bones[s].matrix.to_quaternion() @ rest.to_quaternion().inverted()
+        target_q = dq @ tgt_rest[t].to_quaternion()
+        pb = tgt.pose.bones[t]
+        cur = pb.matrix
+        pb.matrix = Matrix.Translation(cur.translation) @ target_q.to_matrix().to_4x4()
+        bpy.context.view_layer.update()
+
+    # root carries the crouch translation (plain positional difference, NOT matrix delta)
+    if HIP_SRC is not None:
+        harm, hrest = HIP_SRC
+        shift = harm.pose.bones["Hip"].matrix.translation - hrest.translation
+        rb = tgt.pose.bones["root"]
+        rb.matrix = Matrix.Translation(tgt_rest["root"].translation + shift) @ rb.matrix.to_3x3().to_4x4()
+        bpy.context.view_layer.update()
+        if f == f0:
+            print(f"DEBUG hip rest={[round(v, 4) for v in hrest.translation]} "
+                  f"pose={[round(v, 4) for v in harm.pose.bones['Hip'].matrix.translation]} "
+                  f"shift={[round(v, 4) for v in shift]}")
+            print(f"DEBUG pelvis now={[round(v, 4) for v in tgt.pose.bones['pelvis'].matrix.translation]}")
+
+    # foot plant: drop root by the gap between source and target ankle height
+    try:
+        sl = min(bone_src["foot_r"][0].pose.bones["L_Foot"].matrix.translation.z,
+                 bone_src["foot_r"][0].pose.bones["R_Foot"].matrix.translation.z)
+        tl = min(tgt.pose.bones["foot_l"].matrix.translation.z,
+                 tgt.pose.bones["foot_r"].matrix.translation.z)
+        drop = tl - sl
+        if drop > 1e-4:
+            rb = tgt.pose.bones["root"]
+            rb.matrix = Matrix.Translation((0, 0, -drop)) @ rb.matrix
+            bpy.context.view_layer.update()
+    except KeyError:
+        pass
+
+    # ---- drive the two Mannequin twist bones with the wrist's twist component
+    # The source never animates Hand_twistX1/2/3 - it only uses them as static helpers
+    # that spread the forearm's rotation along the limb. Mannequin has its own pair
+    # (lowerarm_twist_01/02) doing that job, so give them 1/3 and 2/3 of the hand's
+    # rotation about the forearm's LONG axis. Rotating about the bone's own local Y is
+    # wrong here: the source hand bone points at +Z, not along the arm.
+    for side, lower, hand, tw1, tw2 in (TWIST_CHAINS if TWIST_ON else []):
+        fore = tgt.pose.bones[lower]
+        hnd = tgt.pose.bones[hand]
+        raise_axis = hnd.matrix.translation - fore.matrix.translation
+        if raise_axis.length < 1e-6:
+            continue
+        raise_axis.normalize()
+        q = (fore.matrix.to_quaternion().inverted() @ hnd.matrix.to_quaternion()).normalized()
+        if q.w < 0.0:
+            q = Quaternion((-q.w, -q.x, -q.y, -q.z))
+        v = Vector((q.x, q.y, q.z))
+        proj = raise_axis * v.dot(raise_axis)
+        tw = Quaternion((q.w, proj.x, proj.y, proj.z))
+        ang = 0.0
+        if tw.magnitude > 1e-9:
+            tw.normalize()
+            if tw.w < 0.0:
+                tw = Quaternion((-tw.w, -tw.x, -tw.y, -tw.z))
+            ang = 2.0 * math.atan2(Vector((tw.x, tw.y, tw.z)).dot(raise_axis), tw.w)
+        for bone, frac in ((tw1, 1.0 / 3.0), (tw2, 2.0 / 3.0)):
+            pb = tgt.pose.bones[bone]
+            m = pb.matrix.copy()
+            head = m.translation.copy()
+            m2 = Matrix.Rotation(ang * frac, 4, raise_axis) @ m
+            m2.translation = head
+            pb.matrix = m2
+        bpy.context.view_layer.update()
+
+    for _, t, _, _ in pairs:
+        pb = tgt.pose.bones[t]
+        pb.rotation_mode = 'QUATERNION'
+        pb.keyframe_insert("rotation_quaternion", frame=f)
+        if t in ROOT_LIKE:
+            pb.keyframe_insert("location", frame=f)
+    for t in TWIST_BONES:
+        pb = tgt.pose.bones[t]
+        pb.rotation_mode = 'QUATERNION'
+        pb.keyframe_insert("rotation_quaternion", frame=f)
+
+# ---------------------------------------------------------------- unit fix
+# UE converts mesh vertices m->cm but leaves animation bone translations in metres,
+# so bone POSITIONS must be centimetres while LENGTHS stay metres (OrientAndScale
+# uses length as its scale reference).
+bpy.ops.object.select_all(action='DESELECT')
+tgt.select_set(True)
+bpy.context.view_layer.objects.active = tgt
+# NOTE: the x100 bone-position bake is temporarily disabled. It made UE reject the
+# FBX outright ("produced no assets"), so first prove the skeleton/skin/animation are
+# correct at metre scale, then solve the unit conversion separately.
+print("bone positions left in metres; pelvis at", tgt.data.bones["pelvis"].head_local)
+
+# drop the source arms, but KEEP the target mesh: a skeleton-only FBX makes
+# Interchange report "no valid Skeleton" and produce no assets at all
+for a in sources:
+    a.select_set(False)
+for m in bpy.data.objects:
+    if m.type == 'MESH':
+        m.select_set(False)
+for m in bpy.data.objects:
+    if m.type == 'MESH' and m.parent == tgt:
+        m.select_set(True)
+
+# 单位 ×100 一律在 UE 侧做（import_anim.py 的 import_uniform_scale=100），
+# 不要在这里缩放 location 曲线。这里曾经有过一段 DMC5_ANIM_TRANSLATION_SCALE
+# （默认 100），但它与导入端的 ×100 是同一件事的两条路，同时开启会变成 ×10000；
+# 而导入端那条已经用 head 世界 Z = 169.33 验收过，所以留导入端、删这条。
+# 判定："动画比骨骼小 100 倍" 要修 import_anim.py，不要修本脚本。
+
+bpy.ops.export_scene.fbx(
+    filepath=OUT_FBX,
+    global_scale=1.0,
+    add_leaf_bones=False,
+    use_selection=True,
+    bake_anim=True,
+    bake_anim_step=1.0,
+    bake_anim_simplify_factor=0.0,
+    bake_anim_use_all_actions=False,
+    bake_anim_use_nla_strips=False,
+    bake_anim_force_startend_keying=True,
+    mesh_smooth_type='OFF',
+)
+print("exported", OUT_FBX)
+print("DONE_RETARGET")

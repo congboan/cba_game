@@ -1,0 +1,643 @@
+---
+name: dmc-retarget
+description: 把 DMC5 角色（Nero/Dante/Vergil）的骨骼与动画重定向到项目的 91 骨 Mannequin 重构骨架（UE 里是 SK_Nero_Mannequin，与 GASP 的 SK_UEFN_Mannequin 共用 91 核心骨）。用于从游戏 pak 提取 mesh/motlist、重建 Mannequin 骨架并迁移蒙皮权重、烘焙世界空间增量动画、按五道门禁验证后导出 FBX，以及**把烘焙产物导入 UE**（动画导入唯一正确路径、动作名命名规则、100 倍单位差的判定与修法、批量导入续跑入口）。凡是"给 DMC 角色做动画/骨骼/导入 UE/命名动画资产/动画尺寸不对"的任务都必须先读本技能。含已证伪做法（Twist 分摊、位置性重刷权重、单 part 导动画、坐标系修在 dq 上、Interchange 动画专用路、CBADevToolset.ImportAnimationOnly），避免重复烧轮次。
+constraints:
+  - id: dmc-retarget.export-verified
+    evaluator: script
+    when: pre_commit
+    data:
+      script: checks/check_retarget_verify.py
+      timeout: 10
+    action: deny
+    reason: "最近一次重定向导出未通过验证，或验证早于 FBX 变更"
+---
+
+# DMC5 → Mannequin Retarget
+
+`<skill_dir>` 指 `.workbuddy/skills/dmc-retarget`。脚本是 Blender 侧实现，**不在 UE 进程内运行**。
+
+## 唯一入口 / 已废弃路径（2026-11-22 血账，先读这段）
+
+正确流水线只有一条：`dmc5_build/` + 本技能 `scripts/`，目标骨架是
+`<DMC5_BUILD_DIR>/Nero_Mannequin.blend`（**91 骨**）。参考机器上是
+`E:/GitHub/ReExtractor/output/dmc5_build/`，**换机器路径会变，开工先问用户**（见「环境依赖」节）。
+
+`<DMC5_BUILD_DIR 的上一级>/DMC5/retarget2/` 是 **10-31 18:27 的早期版本，已被取代**
+（参考机器：`E:/GitHub/ReExtractor/output/DMC5/retarget2/`）：
+
+| 文件 | 归属 | 状态 |
+|---|---|---|
+| `retarget2/rebuild_to_manny.py` → `Nero_Retarget5.blend`（330 骨） | 早期 | **废弃** |
+| `retarget2/bake_retarget.py` | 早期 | **废弃** |
+| `dmc5_build/rebuild_char.py` → `Nero_Mannequin.blend`（91 骨） | 正确 | 在用 |
+| `dmc5_build/retarget_char.py` | 正确 | 在用 |
+
+两者骨**位置完全相同**、骨**朝向差 90°**，所以用错 pipeline 的结果是
+「静态看着正常，一播动画腿被拉成细棍、躯干压扁」，极容易被误判成蒙皮权重或单位问题。
+拿 `retarget2` 的产物套到 91 骨骨架上，怎么调参数都修不好——因为那是两套 rig。
+
+**判定当前资产来自哪条流水线，只认这一条证据**，不要靠目录相邻、文件时间或 docstring：
+
+```python
+unreal.load_asset('<已验收的动画资产>').get_editor_property('asset_import_data').script_get_first_filename()
+# 正确结果应指向 <DMC5_BUILD_DIR>/<Name>_<Anim>.fbx（参考机器在 E:/GitHub/ReExtractor/output/dmc5_build/）
+```
+
+补充判据：`comp.get_num_bones()` 对 `SKM_Nero_Mannequin` 必须是 **91**。
+如果手里 rig 的骨数是 330，就说明用错了 pipeline。
+
+**烘焙完要导入 UE 的，直接跳到「第五步：导入 UE」**：那里是唯一正确的导入配方
+（FbxFactory 动画专用 + `import_uniform_scale=100`）、命名规则（用动作名不用序号）、
+四项验收门禁和续跑入口。不要重新推导，也不要走 `ImportAnimationOnly`。
+
+## 覆盖缺口（先认清边界，别虚构门禁）
+
+产物是 FBX，验证跑在 Blender 进程里，`pre_write` 看不到这条路径。因此：
+
+- **能做成硬门禁**的只有事后指标：本 skill 的 `pre_commit` 门禁读
+  `scripts/verify_rig_anim.py` 落盘的 `Saved/dmc_retarget_verify.json`，
+  报告缺失 → abstain，`status != pass` 或报告比 FBX 旧 → deny。
+- **做不成门禁**的：解包出来的 motlist 是否选对、骨架层是否正确、
+  Blender 脚本自身逻辑、UE 里实际观感、布料骨是否覆盖整件大衣。
+  这些只能靠验证脚本的数值 + 渲染对比 + 人工看一眼。
+- 不要因为写了 YAML 就把上面第二类说成机械强制。
+
+## 环境依赖与数据链（换机器 / 新 session 先读这一节）
+
+### 仓库存什么、不存什么
+
+| 在 git 里 | 不在 git 里 |
+|---|---|
+| 本项目源码、Config、`Plugins/GameFeatures/DMC_V_Assets/Content/**`（`SK_`/`SKM_`/`PHYS_` 与动画 `.uasset`） | `Saved/`（项目 `.gitignore:5`）—— 一次性脚本、进度、报告都在这里。**需要固化的东西一律放进本技能，不要放 `Saved/`** |
+| `.workbuddy/skills/**`（含本技能 `scripts/` `checks/` `tests/`） | ReExtractor 的 `output/`（其仓库 `.gitignore:40`）—— 解包产物、glb、blend、烘焙 FBX 全在这里 |
+
+推论：**换机器后 DMC5 侧的一切中间产物都要重跑**，本项目的 UE 资产不用重建。
+
+### 开工第一件事：向用户索取机器相关输入
+
+数据源、工具路径**因机器而异**，一律不入库、不硬编码、不跨机器复用。
+每个新 session 的第一句就该是问这个，而不是去猜路径：
+
+| 变量 | 要问什么 | 用途 | 缺了会怎样 |
+|---|---|---|---|
+| `DMC5_GAME_DIR` | DMC5 安装目录（含 `*.pak` 与补丁/DLC 子目录） | `extract` / `find` / `motnames` | 无法解包 |
+| `DMC5_LISTFILE` | pak 路径字典（每行一个 pak 内路径；Steam 版实测 70,771 行 / 5.35 MB） | `--list` 必需 | 报 `Entry not found in any loaded PAK` |
+| `DMC5_CLI` | ReExtractor CLI 可执行/`dll` 路径 | 全部提取与 `motnames` | 无工具 |
+| `DMC5_EXTRACTED` | 已解包目录 | `--folder` 模式（`motnames` / `animallmerged`） | 只能走 `--game-dir` |
+| `DMC5_BUILD_DIR` | 中间产物根目录（glb / blend / mapping / baked） | 第二~四步输入输出 | 脚本缺省会回落参考机器的 `E:/GitHub/ReExtractor/output/dmc5_build`，换机器会读错盘 |
+| `DMC5_BAKED_DIR` | `retarget_char.py` 产物目录（含 `*.fbx`） | `import_anim.py` 的输入 | **脚本直接报错**并提示来问用户 |
+| `BLENDER_EXE` | Blender 可执行文件 | 第二~四步 | 无工具 |
+
+两个固定要求（与机器无关，属于功能门槛）：
+
+- **Blender** 需支持 5.3 的 slotted Action API（`action.layers[].strips[].channelbags[].fcurves`；
+  旧版 `action.fcurves` 已移除）
+- **UE 5.9 源码构建**，导入依赖 Interchange 与 `AnimPoseExtensions`；MCP 走 `ue-editor`
+  （`http://localhost:8000/mcp`）
+
+**`listfile` 是什么**：RE Engine 的 pak **只存路径 hash、不存文件名**。`PakService.LoadListFile`
+逐行 `GetFilepathHash(line)` 建 `hash → 真实路径` 的字典，`extract <path>` 才能定位条目。
+所以它是「该游戏版本的全量路径清单」，跟版本强绑定（`DMC5_STM_Release` = Steam 版）；
+路径里的 `.motlist.85` / `.mesh.1808282334` 这类数字也随之变化。
+
+### 已确认在 git 里、不需要重造的
+
+`Plugins/GameFeatures/DMC_V_Assets/Content/Mannequin/**`：`SK_Nero_Mannequin`、
+`SKM_Nero_Mannequin`、`PHYS_Nero_Mannequin`、已导入的 AnimSequence、布料资产。
+换机器时**这些不用重建**，只有 DMC5 侧的中间产物要重跑。
+
+### 数据链（严格按序）
+
+```
+<DMC5_GAME_DIR> + <DMC5_LISTFILE>
+  └─ extract motlist / meshpart              → <DMC5_EXTRACTED>/natives/x64/...
+       └─ animallmerged <parts.txt> <motlist.txt>   → <DMC5_BUILD_DIR>/<Name>.glb
+            └─ rebuild_char.py <Name>                → <Name>_Mannequin.blend / .fbx（91 骨）
+                 ├─ gen_cloth_bones.py <Role>        → mannequin_bones.json:cloth_by_role
+                 └─ retarget_char.py（每动作一次）    → <DMC5_BAKED_DIR>/<Anim>.fbx
+                      └─ import_anim.py              → UE AnimSequence
+```
+
+### pak 内路径必须现查，禁止硬编码
+
+`.motlist.85`、`.mesh.1808282334` 里的数字是**游戏版本相关**的。换机器或换版本后先 `find`：
+
+```
+CLI --game-dir <DMC5> --list <listfile> find "animation/player/pl0000/motlist"
+CLI --game-dir <DMC5> --list <listfile> find "character/player/pl0000_nero"
+```
+
+`parts.txt` 每行一个 mesh part。Nero 实测就这四行（Dante / Vergil 换 ID 后同样用 `find` 确认）：
+
+```
+natives/x64/character/player/pl0000_nero/pl0000_body/pl0000.mesh.1808282334
+natives/x64/character/player/pl0000_nero/pl0000_01_head/pl0000_01.mesh.1808282334
+natives/x64/character/player/pl0000_nero/pl0000_03_hair/pl0000_03.mesh.1808282334
+natives/x64/character/player/pl0000_nero/pl0000_08_humanarm/pl0000_08.mesh.1808282334
+```
+
+`motlist.txt` 每行一个 motlist 的**pak 内路径**。注意有一部分在 `motlist/dlc/` 下，
+所以要递归搜 `motlist/`，不能只列一层。Nero 实测 **22** 个 motlist。
+
+### 开工最小自检
+
+| 检查 | 期望 |
+|---|---|
+| `output/DMC5/extracted/natives/x64/animation/player/<id>/motlist` | 有 `.motlist.*`，数量与 `motlist.txt` 行数一致 |
+| `output/dmc5_build/*.blend` | 有 `<Name>_Mannequin.blend`（91 骨那套） |
+| `output/dmc5_build/baked/*.fbx` | 与目标动作数一致；只有个位数 = 还没批量 retarget |
+| UE 里 `SK_<Name>_Mannequin` | 已随仓库提交，不需要重建 |
+
+## 首次准备（每个工作区一次）
+
+脚本不硬编码路径：`BASE` 取环境变量 `DMC5_BUILD_DIR`，缺省是**参考机器**的
+`E:/GitHub/ReExtractor/output/dmc5_build`。换机器必须显式设，不要依赖缺省值。
+
+1. 建工作目录，放入 ReExtractor 合并导出的源资产 `<Name>.glb`
+2. 把 `<skill_dir>/scripts/mannequin_bones.json` 复制到 `$DMC5_BUILD_DIR/` ——
+   这是 Mannequin 91 核心骨的层级表加上各角色的 `cloth_by_role` 段，是第一、二步的输入
+3. Blender 需支持 5.3 的 slotted Action API（`action.layers[].strips[].channelbags[].fcurves`；
+   旧版 `action.fcurves` 已移除）
+
+| 脚本 | 用途 |
+|---|---|
+| `scripts/rebuild_char.py` | 建 Mannequin 骨架 + 迁移权重 → `<Name>_Mannequin.blend/.fbx` |
+| `scripts/gen_cloth_bones.py` | 按角色生成布料骨 → `mannequin_bones.json` 的 `cloth_by_role` |
+| `scripts/retarget_char.py` | 烘焙世界空间增量动画 → `<Anim>.fbx` |
+| `scripts/bake_all.py` | 全量烘焙驱动：扫 per-motion glb → 并发布 Blender 进程跑 `retarget_char.py` → 断点续跑 + 分片 |
+| `scripts/verify_rig_anim.py` | 五道门禁，落盘验证报告（`pre_commit` 门禁的证据） |
+| `scripts/render_check.py` | 全身三联对比：源 clip / 同网格 GT / 重定向 |
+| `scripts/render_wrist.py` | 手腕三视图，机位按关节世界坐标对齐 |
+| `scripts/probe_clothweight.py` | 统计哪些布料骨真正带权重 |
+| `scripts/probe_axis.py` | 量骨骼位置与轴向，判 twist 骨是否落在肢体轴上 |
+
+## 角色 ID（先查表，别猜）
+
+| 角色 | ID | 说明 |
+|---|---|---|
+| Nero | `pl0000` | 恶魔右手；`pl0000_br` 是 Blue Rose 手枪动作组 |
+| Dante | `pl0100` | **不是 pl0001**；双枪是 `pl0100_ebo_ivo` |
+| Vergil | `pl0300` | 未验证，本 skill 的首个复用对象 |
+
+motlist 路径形如 `natives/x64/animation/player/<id>/motlist/<id>_<group>.motlist.85`。
+
+查动作名不要靠猜下标，用 `motnames` 一次列出 `index|id|name|frames|fps`：
+
+```
+"<ReExtractor>/src/ReExtractor.Cli/bin/Release/net10.0/ReExtractor.Cli.exe" --game-dir "<DMC5>" --list "<pl_players.list>" motnames "<motlist path>"
+```
+
+## 第一步：提取动画（必须走合并骨架）
+
+```
+... ReExtractor.Cli.exe --game-dir "<DMC5>" --list "<pl_players.list>" animallmerged <parts.txt> <motlist.txt> --out <dir>
+```
+
+`parts.txt` 每行一个 mesh part（body / head / hair / humanarm），`motlist.txt` 每行一个 motlist。
+
+**不要用 `anim2glb`**。它只吃单个 part，而 body part 的骨架里不含 `Head` / `Neck_Middle`
+（Dante 实测 `UNMAPPED target bones: ['root','neck_02','head']`），导出的动画头部整段不动。
+CLI 源码注释已写明这一点。`animallmerged` 会合并全部 part（Dante：832 骨 / 493 别名 / 54 motion）。
+
+## 第二步：重建 Mannequin 骨架并迁移权重
+
+```
+blender -b --python <skill_dir>/scripts/rebuild_char.py -- <Name>
+```
+
+读 `<DMC5_BUILD_DIR>/<Name>.glb`，输出 `<Name>_Mannequin.blend/.fbx`。四件事都必须成立：
+
+**1) 左右不能反。** DMC5 的 `L_*` 在 +X，即角色**左侧**，和 Mannequin 的 `*_l` 同侧，
+所以 `L_*` 直接喂 `*_l`。历史事故：按"观察者视角"写映射表，导致整条动画落在镜像骨上，
+表现为"骨骼对、动画怪"。三处映射表（rebuild / retarget / gen_cloth）必须用同一份 `_flip_side`。
+
+**2) 骨骼 roll 要对齐源骨架。** 名称与层级相同 ≠ 局部坐标轴相同（实测差 160°）。
+脚本按源 rest 世界矩阵写回 `edit_bone.matrix`，输出应为 `bones aligned to source rest orientation: 54 / 54`。
+
+**3) 权重解析必须是链条，不能查表。** 顺序：
+`EXPLICIT` → `remap` → 剥辅助后缀（`_SR`/`_ST`/`_SS`/`_Glove`…，允许两层）→
+`FAMILY_TO`（`FACIAL_*` / `HairCloth*` → `head`）→ **沿源骨骼层级上溯** → 最长前缀。
+
+层级上溯是主力：DMC5 用父子关系编码了每根辅助骨跟随谁。手写辅助骨表是当初肩甲绑错骨的原因。
+**上溯时每一跳都要先剥 `__partN_` 再查 `remap`**——`remap` 的 key 是剥过前缀的名字，
+用原始名查会让所有 `__part2_*` 骨越过自己的祖先直接掉到 `head`。
+
+断言 `zero-weight verts = 0`：无权重顶点会被钉在绑定姿势上并撕裂网格。
+
+**4) 布料骨按角色生成，不能共用一张表。**
+
+```
+blender -b --python <skill_dir>/scripts/gen_cloth_bones.py -- <Role>
+```
+
+写进 `mannequin_bones.json` 的 `cloth_by_role[<Role>]`。Dante 与 Nero 的布料骨只重合 65 根：
+
+| 差异 | 内容 |
+|---|---|
+| Dante 独有 | `CoatCoverCloth_*`、`CollarCloth_*`、`ShirtCollarCloth*`、`__part2_<B\|I\|L\|R\|T>_HairCloth*` |
+| Nero 独有 | `L/R_SleeveCloth*`、`HoodCloth*`、`NeckCloth*`、`NeckGameCloth*`、`CoatCollorCloth*` |
+| 拼写不同 | Dante `StomatchCloth`，Nero `StomachCloth` — 正则用 `St[oa]ma[ct]chCloth` |
+
+复用 Nero 的表会让但丁的整件大衣退化成绑在 `clavicle` / `spine_05` 上，布料求解器无从下手。
+判据：生成后 `probe` 一次，**带权重的布料骨数量**要接近链数（Dante 实测 156 根里 94 根有权重，
+空的全是 `_start`/`_end` 标记骨）。
+
+## 第三步：烘焙重定向动画
+
+```
+blender -b --python <skill_dir>/scripts/retarget_char.py -- "<src.glb>" "<out.fbx>" "<AnimName>" "<blend>"
+```
+
+做法是**世界空间增量**，绕开局部曲线解释问题：
+
+```
+dq = src_pose_world_q @ src_rest_q⁻¹
+target_q = dq @ tgt_rest_q
+```
+
+三种必须处理的偏差，缺一个结果就是错的：
+
+| 偏差 | 症状 | 修法 |
+|---|---|---|
+| 源与目标 rest 世界系不同 | 整体歪 90°，角色躺倒 | 见下 |
+| `root` 不承载蹲伏位移 | 角色不随动作上下 | 用 Hip 的位置差（不是矩阵差）驱动 `root` |
+| 脚悬空/陷地 | 站立高度不对 | 按脚踝高度差整体下沉 |
+
+**世界系修正只能作用在 `rest` 上，不能作用在 `dq` 上。** `animallmerged` 的产物
+**rest 是 Y-up、pose 是 Z-up**（同一瞬间：`matrix_local` 里 Hip 在 `(0,-1.11,-0.03)`，
+`pose.bones[].matrix` 里在 `(0.03,0.02,1.05)`）。若对 `dq` 做共轭再乘 `shift`，
+旋转是对的，但把整个 rest 向量当成了 root 偏移，角色会**下沉 1.1 m 并躺平**
+（实测 bbox `z[-1.536,-0.660]`、pelvis `y=2.192`）。正确写法：
+
+```python
+_FM = R_FIX.to_matrix().to_4x4()
+bone_src = {t: (a, _FM @ rest) for t, (a, rest) in bone_src.items()}
+pairs    = [(s, t, a, _FM @ rest) for s, t, a, rest in pairs]
+# dq 保持 pose.rot @ rest.rot^-1；shift 直接 pose - rest，不再乘 R
+```
+
+`R_FIX` 从 rest **位置**做 Kabsch 求得（不用朝向，避免 roll 污染），`> 1°` 才启用。
+Nero 的单 part clip 实测 **0.00°**，完全不触发，重建后逐字不变。
+
+## 第四步：验证（五道门禁，不接受"看起来对"）
+
+```
+blender -b --python <skill_dir>/scripts/verify_rig_anim.py -- "<src.glb>" "<out.fbx>" "<char.glb>"
+```
+
+输出同时落盘 `<DMC5_BUILD_DIR>/Saved/dmc_retarget_verify.json`（`pre_commit` 门禁的证据）。
+
+| 门禁 | 判据 | Nero / Dante 实测 |
+|---|---|---|
+| 蒙皮覆盖 | `unweighted = 0`，每顶点影响骨 `≤ 8` | 0 / 0 |
+| 边长拉伸 | 峰值不应显著劣化 | 11.83× / 6.35× |
+| 姿态对齐 | Kabsch 残差、全局旋转漂移 | 1.58cm·1.22° / 0.03cm·0.03° |
+| 时长帧率 | 与源一致 | 1.40s·60fps / 1.32s·60fps |
+| 逐顶点精度 | 同网格 GT 对比 | 1.12mm / 0.46mm |
+
+看渲染图用 `render_check.py`（全身三联：源 clip / 同网格 GT / 重定向）和
+`render_wrist.py`（手腕三视图，机位按关节世界坐标对齐，两栏必然重合才可比）。
+
+**读数的两个陷阱**：
+
+- 逐顶点误差出现"所有骨几乎相同的数值"（如全都 1570mm）时，是**整体平移**，不是形变。
+  先怀疑比较脚本的坐标系，别去改权重。
+- 聚合指标会掩盖分侧差异。`max` 要结合绝对值和主导骨一起看。
+
+## 第五步：导入 UE（2026-11-22 重写，唯一正确路径）
+
+### 先看：全量烘焙的耗时模型（别按文件数估）
+
+单文件耗时**正比于帧数**，不是常数。实测基线 34 帧 ≈ 20 s（其中启动读 blend 7 s、
+glTF 导入 2.6 s、FBX 导出 1.1 s 是固定开销，烘焙本体约 0.26 s/帧）。
+
+Nero 全量：**608 个 motion / 64,888 帧 / 平均 107 帧**。
+于是「608 个 × 20 s」这种算法会低估一个数量级——真正的时间大头是 `basic_003`
+（`pl0000_Idle_leave_Start`，**2085 帧，单文件约 9 分钟**）这类长动作。
+
+| 模式 | 估算 | 备注 |
+|---|---|---|
+| 串行 | ≈ 6.5 h | 608 × 11 s 固定 + 64888 × 0.26 s |
+| 3 并发 | ≈ 2.2 h | 本机 16 核 / 3 个 Blender 各约 2.5 GB，实测未 OOM |
+
+**不要把「3 并发比单文件基线慢」误判成并发放大了开销**——先数那批文件的帧数。
+曾经因为拿「7 个文件 283 s」对比「34 帧 19.8 s」得出结论说并发负优化，实际那 7 个里
+含 2085 帧的长动作，折算后并发是接近线性的。
+
+### 全量烘焙入口：`bake_all.py`
+
+```bash
+python <skill_dir>/scripts/bake_all.py \
+    --glb-root <DMC5_BUILD_DIR 同级的 export/_glbanim/nero> \
+    --out <DMC5_BAKED_DIR> --blend <Name>_Mannequin.blend \
+    --retarget <skill_dir>/scripts/retarget_char.py \
+    --blender <BLENDER_EXE> --jobs 3 [--shard i --of n] [--limit N]
+```
+
+- 输出名固定为 `pl0000_<key>_<IDX 三位>.fbx`，因为 `import_anim.py::split_stem` 就是这么解析的；
+  改动它会让资产命名静默退化成 `AS_Nero<Group>_<index>`。
+- 已存在且非空的 FBX 直接跳过，所以中断后原样重跑就是续跑。
+- `--shard i --of n` 用 `jobs[i::n]` 交错分配，每个分片都覆盖全部 motlist，
+  这样单独一个分片跑完也能证明整段链路可用。
+- 状态落在 `<DMC5_BAKED_DIR 的上级>/Saved/bake_logs/`：`bake_s<i>of<n>.log` 与
+  `_status.json`（`ok/skipped/failed/pending/elapsed_s`）。
+- Blender 自身 stdout 是**块缓冲**，`w_*.log` 会滞后几 KB，别据此判断卡死；看 status json 的 ok 计数。
+
+### 单位 ×100 只在导入端做一次
+
+`retarget_char.py` **不做**任何 location 缩放。曾经有过一段
+`DMC5_ANIM_TRANSLATION_SCALE`（默认 100）在 Blender 侧放大 location 的 rest 偏移，
+它与导入端的 `import_uniform_scale=100` 是同一件事的两条路，同时开启就是 ×10000。
+导入端那条已用 head 世界 Z = 169.33 验收，所以留导入端、删了 Blender 侧那段。
+**症状是「动画比骨骼小 100 倍」时，修 `import_anim.py`，不要修 `retarget_char.py`。**
+
+### 开工自检（新 session 先跑这三条，别凭印象）
+
+| 检查 | 怎么查 | 期望 |
+|---|---|---|
+| 烘焙产物齐不齐 | 数 `<DMC5_BAKED_DIR>/*.fbx` | 等于目标动作数。个位数 = 还没用 `retarget_char.py` 批量重烤，此时任何「批量导入」都是空跑 |
+| 已经导到哪了 | `Saved/imported_v3.txt` 的行数 | 等于已处理数；重跑会自动跳过这些 |
+| 资产单位对不对 | 抽 1 个 AnimSequence，量 0.5s 处 `head` 的 WORLD Z | 100–180。**1.x = ×100 丢了**，说明走了 Interchange 动画专用路或漏了 `import_uniform_scale` |
+
+三条都过再动手。历史教训：跳过自检直接干，会把「1/100 的动画」和「空的 baked 目录」
+各当成一次「成功」，白烧两轮。
+
+### 一段话
+
+导入一律走 **FbxFactory 动画专用路**，并把导入数据上的 `import_uniform_scale` 设成 **100**。
+每个 FBX 只产 **1 个 AnimSequence**，名字等于 `destination_name`（没有 `_Anim` 后缀），
+单位与手动 Import 逐位一致。约 2 秒/个。
+
+### 病理：为什么以前一直错
+
+烘焙产物是「米制数值 + 声明 `UnitScaleFactor=1.0`（厘米）」，所以**导入端必须补 ×100**。
+Interchange 的动画专用路（`bImportOnlyAnimations=True`）和不设 scale 的 FbxFactory 都拿不到
+这个换算，结果是 1/100 —— 人物只有 1.7 厘米高，在 Persona 里像根火柴。
+
+同一份 `pl0000_move_000.fbx`、同一个骨架，实测：
+
+| 路径 | 产出资产 | 名字 | head 世界 Z |
+|---|---|---|---|
+| 手动 Interchange 导入（参照基准） | 网格+动画+物理+N 材质 | `<name>` / `<name>_Anim` | **169.33** |
+| **FbxFactory `FBXIT_ANIMATION` + scale=100** | **1 个** | **= `destination_name`** | **169.33** |
+| `SkeletalMeshToolset.ImportFile`（Interchange 克隆项目管线栈） | 2 个（网格+动画） | `<name>` / `<name>_Anim` | 169.33 |
+| Interchange 动画专用 = `CBADevToolset.ImportAnimationOnly` | 1 个 | `<name>` / `<name>_Anim` | 1.69 |
+| FbxFactory 动画专用但 scale=1 | 1 个 | — | 1.69 |
+| `only_anim=False` + `import_meshes=False` | **0 个** | — | 根本不产动画 |
+
+四个动作逐位复现（FbxFactory+100 vs Interchange 带网格）：BR_008 152.17 / GT4_000 120.15 /
+Basic_000 170.77 / Special_000 166.06。
+
+### 正确配方（`execute_python` 内）
+
+```python
+ui = unreal.FbxImportUI()
+ui.automated_import_should_detect_type = False
+ui.import_mesh = False                 # 不建网格
+ui.import_as_skeletal = True
+ui.import_animations = True
+ui.import_materials = False
+ui.import_textures = False
+ui.create_physics_asset = False
+ui.mesh_type_to_import = unreal.FBXImportType.FBXIT_ANIMATION
+ui.original_import_type = unreal.FBXImportType.FBXIT_ANIMATION
+ui.skeleton = unreal.load_asset('/DMC_V_Assets/Mannequin/Nero/SK_Nero_Mannequin')
+for holder in ('anim_sequence_import_data', 'skeletal_mesh_import_data'):
+    data = ui.get_editor_property(holder)
+    data.set_editor_property('convert_scene_unit', True)
+    data.set_editor_property('import_uniform_scale', 100.0)
+
+task = unreal.AssetImportTask()
+task.filename = fbx
+task.destination_path = folder
+task.destination_name = name      # 产出就叫这个名字
+task.automated = True
+task.replace_existing = True
+task.save = True                  # 逐资产落盘，崩溃不丢已完成部分
+task.options = ui
+unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+```
+
+**Python 属性名没有 `b_` 前缀**：是 `convert_scene_unit` / `import_uniform_scale`，不是
+`b_convert_scene_unit`。`Content/Python/dmc_importer.py:120` 写的就是带 `b_` 的那个，
+包在 try/except 里 → 一直 AttributeError 被吞，**那两行从来没生效过**。别照抄它。
+
+### 导入期间：断点必须被「发现」，再按类型处置（2026-11-22 反复踩）
+
+批量导入时编辑器被 Rider 断点冻住，是这个流水线最常见的「假卡死」。**目标不是绕开断点，
+而是断了之后一定能发现、能判断、能续上。**
+
+#### 为什么 agent 会卡死在这里（机制层面）
+
+`execute_python` 是**同步**的：编辑器 game thread 在导入中途命中断点 → 整个 game thread 冻结
+→ 这次 MCP 调用**永远不返回** → agent 就在那里等，等不到任何错误、也等不到超时提示。
+所以「卡住」不是 agent 判断失误，而是**同步调用 + 断点**的必然结果。
+
+**因此长批量导入不能用同步 `execute_python`，要用 tick 驱动（`import_driver.py`）**：
+它注册 Slate post-tick 回调后立刻返回，每个 tick 处理一个文件，进度写
+`Saved/import_driver_status.json`。这样「调用」和「执行」解耦，agent 每轮都能自由探查。
+
+#### 发现机制（每轮轮询必须同时做两件事）
+
+```
+① 读 Saved/import_driver_status.json        # done/ok/failed 是否在动
+② xdebug_get_debugger_status                # 是否 paused
+```
+
+只要 `done` 停住超过一两分钟，② 就一定已经返回 `paused`。**不要用别的信号推断**：
+- 「进程活着但内存连续 20 s 一个字节都不变」→ 断点暂停的正常表现，不是死锁
+- 「`mcp__ue-editor__*` 返回 `internal_error` / `fetch failed`」→ game thread 被停住，不是断连
+- 「`tasklist` 里进程还在」→ 进程没死，只是被调试器冻住
+
+唯一判据就是 `xdebug_get_debugger_status` 返回 `paused`。
+
+#### 处置流程：先读异常码，再决定 resume 还是诊断
+
+命中后 `xdebug_get_frame_values(sessionId, frameIndex=0)`，输出的第一行就是异常类型：
+
+| `异常 = Exception 0x...` | 含义 | 动作 |
+|---|---|---|
+| `0x80000003` | `STATUS_BREAKPOINT` —— 软件断点 / `check()` 断言 | **可直接 `RESUME` 继续**。断言是引擎在报告「这条数据不符合预期」，不是本进程已损坏 |
+| `0xC0000005` | `ACCESS_VIOLATION` —— 空指针 / 野指针 | **不要盲目 resume**。`xdebug_get_stack` 取栈定位，把「文件:行 + 参数」作为缺陷报告，本轮该文件跳过 |
+| `0xC0000409` | `STACK_BUFFER_OVERRUN` —— 栈溢出 / `/GS` 保护 | 同上，按崩溃诊断，不要 resume |
+| `0xE06D7363` | C++ 异常（`throw`） | 看栈里 `throw` 的源位置再判断 |
+
+拿到栈后再决定：`RESUME` → 回到「发现机制」的两件事继续轮询。
+
+**实测案例（值得记住的形状）**：停在 `InterchangeAnimSequenceFactory.cpp:632`
+（`RetrieveAnimationPayloads`），异常 `0x80000003`。当前帧参数里
+`AssetName = "AS_Nero_GT_Wire_Hellbound_Fly_loop"`、`RangeEnd = 0.0166`（=1 帧 / 60fps）、
+`RawTrack = {PosKeys=Empty, RotKeys=Empty, ScaleKeys=Empty}` ——
+一个只有 1 帧、所有骨骼轨道全空的片段，Interchange 对它断言。这是**数据边界**，`RESUME` 即可；
+同一批后面还有十几个同类（Nero 全集共 16 个源帧数 0~3 的片段）。
+判据在 `import_anim.py`：`source_frames(fbx) <= MIN_SOURCE_FRAMES` 的可提前识别，
+`scan()` 会把它们列进 `report['too_short']` 并排除出导入队列（省掉一轮轮断言）。
+
+#### 千万不要做的事
+
+**不要先杀编辑器进程。** 杀掉后 Rider 会话变僵尸（`RESUME` 仍回 `running` 但进程已不存在，
+`taskkill` 说「没有此任务的实例」而 `tasklist` 还列着它），现场丢失，
+d2 次启动还可能踩显存残留（`Out of video memory`，见下）。可 resume 的导入只能重启重来。
+
+#### 顺带：重启编辑器时显存会被上一个进程占着
+
+强杀编辑器后立刻重启，常崩在 `D3D12RHI` 的 `Out of video memory trying to allocate a rendering resource`，
+而此时 `nvidia-smi` 显示「空闲很多」是**假象**（被杀进程的 GPU 资源还没回收，且 `tasklist` 里
+它的 PID 可能仍列着但 `GetExitCodeProcess` 已返回非 259）。处置顺序：
+① 用 `OpenProcess`+`GetExitCodeProcess` 确认进程真的退出（`259` 才是活着）；
+② 有存活的残留就 `taskkill /F /T /PID`；
+③ 等 `nvidia-smi` 的 used 明显回落再启动。
+启动必须走 **Rider 的 run configuration**（`get_run_configurations` 找 `cba_game` →
+`xdebug_start_debugger_session(configurationName='cba_game')`），这样断点才在控制之下；
+命令行裸启动会绕过调试器，等于把断点藏起来。
+
+### 命名：用动作名，不用序号
+
+规则：`AS_Nero_` + 动作名去掉角色前缀 —— `pl0000_BR_Reload` → `AS_Nero_BR_Reload`
+（与已验收的那个资产严格同构）。文件夹仍按 22 个 motlist 分类（`Animations/<Group>/`）。
+
+动作名来源：CLI `motnames <motlist 路径>`，输出 `index|motNumber|name|frames|fps`；
+导出 glb / FBX 名里的 `motionNNN` 就是 index，`idNN` 是 motNumber。交叉验证：
+`br` index 8 = `pl0000_BR_Reload_Auto`（154 帧 = 2.567 s）正好等于 `pl0000_br_008.fbx` 的导入时长。
+
+生成方式：`scripts/dump_motion_names.sh`（调 CLI，逐 motlist 落 raw）
+→ `scripts/parse_motion_names.py`（解析成表）→ `motion_names.json`。
+**随技能走的快照放在 `scripts/motion_names_nero.json`**（22 motlist / 670 动作，换机器直接可用）；
+`import_anim.py` 先找技能内快照，再找 `Saved/motion_names.json`。
+
+两个坑：本机 Git Bash 的 `PATH` 缺 `usr/bin`（**不能用 grep / sed / sort**，只靠重定向）；
+`export/motlists/nero.txt` 是 CRLF，`read` 之后必须 `path=${path%$'\r'}`，
+否则 CLI 报 `Entry not found in any loaded PAK`（路径尾部带回车）。
+另外 `dotnet` 从 Python `subprocess` 起会解析到旧运行时（`System.Runtime 10.0.0.0` 找不到），
+所以 CLI 调用必须留在 bash 里，不能塞进 Python。
+
+### 验收门禁（不信「导入成功」，只信数值）
+
+导入后 load 出来查四项，任一不满足即判失败：
+
+| 检查 | 通过值 |
+|---|---|
+| `get_class().get_name()` | `AnimSequence` |
+| `skeleton.get_name()` | `SK_Nero_Mannequin` |
+| 0.5 s 处 `head` 的 WORLD Z | **≥ 50**（正常 100–180；1.x 就是 ×100 丢了） |
+| `get_play_length()` | 等于 motlist 的 `frames / fps` |
+
+读位姿用 `AnimPoseExtensions.get_anim_pose_at_time` + `get_bone_pose(pose, 'head',
+AnimPoseSpaces.WORLD)`。**不要**用 Persona 截图判断尺度 —— 相机自动取景会把结论带偏。
+
+### 源数据边界：Nero 全量 608 → 可导入 572（2026-11-22 实测）
+
+全量跑完的确定数字，换角色/换版本时按这个形状核对，别把缺口当失败反复重试：
+
+| 分类 | 数量 | 判据 | 处理 |
+|---|---|---|---|
+| 成功导入 | **572** | 四项门禁全过 | — |
+| 源动画退化 | **22** | glb 里 `animations[0].samplers[].input` 的 accessor **max = 0.001 s、count = 2** | Interchange 报 `There was nothing to import`，产不出资产。`FAIL_NO_ASSET`，不可修复 |
+| 源帧数过短 | **14** | `motion_names` 的 `frames <= 3`（含 2 条 `frames=-1 / fps=0`） | `scan()` 直接排除，记入 `report['too_short']` |
+
+**`motion_names` 的 `frames` 不可信**：这批退化片段里有报 `frames=63 / 50 / 34` 的
+（如 `pl0000_Walk_Hand_loop`、`pl0000_BR_LockOff`），实际 glb 只有 2 个关键帧、跨度 0.001 s。
+判断「源有没有动画」要读 glb 的 sampler 输入 accessor，不能只看那张名字表的帧数：
+
+```python
+# accessors[sampler['input']] 的 max[0] 就是时间轴末端（秒），count 是关键帧数
+# 正常样本 pl0000_move_motion001: max=0.5667, count=33
+# 退化样本 pl0000_move_motion027: max=0.0010, count=2
+```
+
+烘焙对这类片段是**忠实**的（2 帧进 → 2 帧出，FBX 恒为 6.05 MB），所以「FBX 明显偏小」
+是源退化的可靠旁证，不是烘焙丢数据。**不要**去重烤这 22 个，重烤结果一样。
+
+### 续跑入口（新 session 从这里开始，别重新推导）
+
+固化在技能里的（随 git 走）：
+
+| 文件（`<skill_dir>/scripts/`） | 作用 |
+|---|---|
+| `import_anim.py` | 正式导入脚本：命名映射 + 断点续跑 + 逐资产保存 + 四项自检 |
+| `import_driver.py` | 每 Slate tick 处理一个文件，避免单次 `execute_python` 卡满 120 s |
+| `motion_names_nero.json` | motlist index → 动作名快照（22 motlist / 670 动作），离线可用 |
+| `dump_motion_names.sh` + `parse_motion_names.py` | 重生成上面那张表的工具（换游戏版本时用） |
+
+运行时状态（不进 git，`Saved/` 下）：
+
+| 文件 | 作用 |
+|---|---|
+| `Saved/imported_v3.txt` | 进度，每行一个 fbx 名；重跑自动跳过 |
+| `Saved/imported_v3_report.json` | 每批的 ok / failed / remaining / elapsed |
+| `Saved/import_driver_status.json` | 驱动器状态：running / done / ok / failed / current |
+
+调用方式（`execute_python` 里）：
+
+```python
+# 单批（BATCH_LIMIT 由 DMC_BATCH_LIMIT 控制，默认 20 个 ≈ 40 s 编辑器冻结）
+exec(compile(open(r'<skill_dir>/scripts/import_anim.py', encoding='utf-8').read(),
+             '<path>', 'exec'))
+# 全量（每 tick 一个文件，跑完自动停）
+exec(compile(open(r'<skill_dir>/scripts/import_driver.py', encoding='utf-8').read(),
+             '<path>', 'exec'))
+```
+
+**通道要说清，否则每次换 session 都得重新找**：编辑器里的 Python 入口是
+`mcp__ue-editor__call_tool`，而 `toolset_name` 的**注册全名**是
+
+```
+editor_toolset.toolsets.python_scripting.PythonScriptingTools   tool_name=execute_python
+```
+
+- `list_toolsets` 输出 8.8 万字符、`describe_toolsets('PythonScriptingTools')` 报 not found——
+  名字必须带 `editor_toolset.toolsets.python_scripting.` 前缀。
+- `call_tool` 的 `tool_name` **不带** toolset 前缀（写 `execute_python`，不是
+  `PythonScriptingTools.execute_python`），前缀重复会报 toolset not found。
+- 参数是 `{'script': {'content': <源码>, 'language': 'Python'}}`；返回值取脚本最后一个表达式，
+  `print` 只进 Output Log（用 `ConsoleToolset.LogsToolset.GetLogEntries` 读，`logCategory='LogPython'`）。
+- 首次在本会话使用前调一次同 toolset 的 `read_me`。
+- `unreal` 已预导入；禁 `time.sleep` / `subprocess.run` 等阻塞调用，长循环用 `await asyncio.sleep(0)` 让出。
+- 每次调用处理 `DMC_BATCH_LIMIT` 个文件，全量靠反复调用推进——**不要指望一次调完 600 个**，
+  编辑器在整个调用期间是冻结的。
+
+`mcp__rider__ue_execute_python` 只用于**只读**对照；写入类编辑器操作一律走 `ue-editor`（见根技能）。
+
+路径来源（换机器不用改代码）：
+
+| 变量 | 必要性 | 说明 |
+|---|---|---|
+| `DMC5_BAKED_DIR` | **必需** | FBX 目录；未设置时脚本抛错并提示「向用户确认」，不会静默用某个盘上的旧路径 |
+| `DMC_SKEL` | 可选 | 默认 `/DMC_V_Assets/Mannequin/Nero/SK_Nero_Mannequin`（UE 资产路径，跨机器稳定） |
+| `DMC_ANIM_ROOT` | 可选 | 默认 `/DMC_V_Assets/Mannequin/Nero/Animations` |
+
+运行时状态写到 **项目自身** 的 `Saved/`（`unreal.Paths.project_saved_dir()` 解析），
+不写死项目绝对路径，所以项目挪盘也能用。
+
+历史脚本 `Saved/dmc_import_anim_v2.py` 已**废弃**（Interchange 带网格 → 删网格 → 改名，慢且脏），
+`Saved/dmc_import_anim_v3.py` 是它的后继，已迁入技能改名为 `scripts/import_anim.py`。
+
+### 前置条件：FBX 必须来自正确流水线
+
+`<DMC5_BAKED_DIR>/` 里只应有 `retarget_char.py` 的产物。
+`retarget2/baked/` 那批是 330 骨错误流水线的产物，**已删除**；拿它导入会让整个骨架拧 90°
+（静态正常、一播就腿成细棍）。要导入前先数文件数，和预期动作数对不上就先重烤。
+
+## 已证伪（全部实测过，别再来一遍）
+
+| 做法 | 为什么不行 |
+|---|---|
+| **Twist 权重分摊**（`lowerarm_*` 权重拆给 `lowerarm_twist_01/02` + 烘 1/3、2/3 曲线） | 纯扭转 55° 单测确实变干净，但真实片段腕部是 43° 弯曲 + 37° 扭转叠加，绕前臂轴滚转会把弯曲的横截面扫成锥面。frame 43 实测：`edges>3x` 50→76、峰值 11.83×→15.96×、`hand_l` 0.32→5.99mm。**单姿态 A/B 通过 ≠ 全片段通过。** |
+| 位置性重刷右手腕权重 | 三次尝试（腕带、ramp、分层）全部失败。源里那圈折痕来自 RE Engine 运行时驱动的 `_ST`/`_SR` 辅助骨，片段里根本没有它们的曲线，位置性重刷复现不出来 |
+| 右手腕加密细分 | 折痕不是顶点密度问题，细分只改变了它的形状 |
+| `anim2glb` 导单 part 动画 | body part 骨架不含 `Head`/`Neck_Middle`，头部整段不动 |
+| 坐标系修正加在 `dq` 上 | 角色下沉 1.1m 并躺平（见第三步） |
+| 让多个角色共用一张布料骨表 | 但丁大衣链全丢，退化成绑躯干 |
+| 用四元数 swing-twist 分解做诊断 | 大摆角下失真（把 upper arm 报成 141° 的"roll"）。要量 roll 就用几何法：把骨骼 X 轴投影到垂直于肢体轴的平面取夹角 |
+
+## 复用清单（换 Vergil / 新角色时）
+
+- [ ] `motnames` 确认动作名与帧数，别按下标猜
+- [ ] `parts.txt` 列全该角色的 part（Vergil 无 humanarm）
+- [ ] `animallmerged` 而非 `anim2glb`，确认输出 `mapped pairs 54` / `UNMAPPED` 为空
+- [ ] `gen_cloth_bones.py -- <Role>` 生成专属布料骨，`cloth_by_role` 里能看到
+- [ ] `rebuild_char.py` 输出 `bones aligned 54/54`、`zero-weight verts 0`
+- [ ] `retarget_char.py` 打印的 `world frame fix` 与角色实际朝向一致（Nero 0°，Dante 90°）
+- [ ] `verify_rig_anim.py` 五项全绿，且报告落盘
+- [ ] 渲染对比：GT 与重定向两栏必须高度重合；不重合先查坐标系再查权重
+- [ ] UE 导入 `Max Bones Per Vertex = 8`
