@@ -282,6 +282,13 @@ for m in bpy.data.objects:
 
 bpy.ops.export_scene.fbx(
     filepath=OUT_FBX,
+    # 保持 1.0（回滚过一次实验）：实测想用「导出端烘厘米 + 关单位缩放」把骨骼 scale 做成 1
+    # 走不通 —— global_scale=100 / apply_unit_scale=False / apply_scale_options='FBX_SCALE_NONE'
+    # / 导出前 transform_apply 放大 100 倍，四种组合都导致 UE 侧再翻 100 倍（194 -> 19439 甚至
+    # 1943935）。Blender 的 FBX 导出器与本机 UE 对单位/节点缩放的解释不一致，无法产出
+    # 「数值厘米 + 骨骼 scale=1」的文件。现状（位置厘米 + 骨骼 scale=100）在 UE 内部是自洽的：
+    # get_ref_pose_transform_of_bone 返回的 pelvis z 就是 111cm，scale 只影响子级相对缩放与
+    # 复制给 IK goal 的变换（后者已用 goal scale=100 + GoalSize=0.07 补偿）。
     global_scale=1.0,
     add_leaf_bones=False,
     use_selection=True,

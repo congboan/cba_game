@@ -668,6 +668,9 @@ print("saved", OUT_BLEND)
 
 bpy.ops.export_scene.fbx(
     filepath=OUT_FBX,
+    # 与 retarget_char.py 同一组参数：global_scale=100 把米制位置烘成厘米，
+    # apply_scale_options='FBX_SCALE_NONE' 禁止用骨骼 scale=100 表达单位换算
+    # （apply_unit_scale 在新版已无效，实测加了仍是 19439 = 194x100x100）。
     global_scale=1.0,
     add_leaf_bones=False,
     use_selection=True,
