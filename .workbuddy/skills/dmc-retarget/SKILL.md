@@ -404,8 +404,31 @@ DMC_IMPORT_SCALE=1                          # import_anim.py 读这个环境变�
 世界位置一致、只有 scale 从 100 变 1，这才是干净形态（`apply_auto_fbik` 不再把 100 传给 IK goal）。
 默认 `DMC_IMPORT_SCALE=100` / 不带 `DMC_EXPORT_CM` 仍然是旧的米制行为，可作为回滚点。
 
+**但 scale=100 不只是“显示/IK goal”问题，它会让蒙皮后的网格整体下移十几厘米（脚陷进地面）。**
+这是 2026-11-23 用组件级 bounds 测出来的，资产级 `get_bounds()` 完全看不出来：
+
+| 资产 | 资产级 bounds 最低点 | **蒙皮后（组件/Actor bounds）最低点** |
+|---|---|---|
+| Nero（米制） | -0.08 | **-13.57** |
+| Dante（米制） | +0.94 | **-12.66** |
+| Vergil（米制） | +0.35 | **-20.42** |
+| Dante（厘米格式） | +0.94 | **+0.94** ✓ |
+| UEFN（原生 cm 资产） | -0.01 | **+0.70** ✓ |
+
+测法（资产级看不出问题的关键就在这一步）：
+```python
+actor = unreal.get_editor_subsystem(unreal.EditorActorSubsystem).spawn_actor_from_class(
+    unreal.SkeletalMeshActor, unreal.Vector(0, 0, 0))
+comp = actor.skeletal_mesh_component
+comp.set_skeletal_mesh(skm)                      # set_skeletal_mesh 之后再取 bounds
+origin, extent = actor.get_actor_bounds(False)   # SkeletalMeshComponent 没有 get_bounds
+```
+**判据就用 `origin.z - extent.z` 是否接近 0**；米制资产会掉到 -13 ~ -20，厘米格式回到 0 附近。
+所以「脚不贴地 / 陷进地面」不要往蒙皮权重、绑定姿势或物理资产上查，先量这个数。
+
 **注意**：换格式等于换骨架 rest，现有动画资产会全部失配，必须整批重烤重导。
 只重建骨架 FBX 而不重烤动画，会得到「scale=1 的骨架 + scale=100 的动画」这种更糟的组合。
+重烤要输出到**新目录**：`bake_all.py` 会跳过已存在的 FBX，直接指向旧目录等于什么都没做。
 
 ### 开工自检（新 session 先跑这三条，别凭印象）
 
@@ -716,6 +739,59 @@ ctrl.apply_auto_fbik()                                 # 有效：一步生成 4
 Dante/Vergil 的 rig 一开始是空壳（0 链、`retarget_root` 为 `None`，只绑了网格体），
 所以换角色时不仅要补 goal/solver，链也要从模板复制过去。
 
+### 从零重建 IK Rig 的三个坑（2026-11-24 全量重建实测）
+
+骨架换格式后 IK Rig 必须重建，这时模板 rig 已经不存在了。踩到三个坑：
+
+**① 用刚删除的资产名 `create_asset` 会返回 None。**
+删除后名字在 AssetRegistry 里仍有残留占用，`create_asset('IK_Nero_Mannequin', …)` 静默失败
+（换成本不存在的 `IK_Nero_Test` 就成功）。做法是先建临时名再 rename：
+
+```python
+rig = at.create_asset('IK_Tmp_Nero', folder, unreal.IKRigDefinition.static_class(),
+                      unreal.IKRigDefinitionFactory())
+unreal.EditorAssetLibrary.save_asset(tmp_path)          # 必须先存
+unreal.EditorAssetLibrary.rename_asset(tmp_path, rig_path)
+```
+类别参数要用 `unreal.IKRigDefinition.static_class()`。
+
+**② 只设 `rig.set_editor_property('preview_skeletal_mesh', skm)` 不够。**
+IK Rig 仍不认识骨骼，随后 `set_retarget_root('pelvis')` 直接报
+`IKRigController: SetRetargetRoot: Bone does not exist: pelvis`。必须走 controller：
+
+```python
+ctrl = unreal.IKRigController.get_controller(rig)
+ctrl.set_skeletal_mesh(skm)        # 只有这个能让 rig 认识骨骼
+ctrl.set_retarget_root('pelvis')
+```
+
+**③ 别把 `BoneReference` 直接 `str()` 存盘。**
+`str(bc.get_editor_property('start_bone'))` 得到的是 `<Struct 'BoneReference' (0x...)>`，
+按这种“模板”加链会全部失败（`add_retarget_chain` 不报错但计数一直是 0）。
+正确做法是 `v.get_editor_property('bone_name')`。**模板丢了就直接读 `IK_UEFN_Mannequin`
+的 30 条链**——它和 DMC Mannequin 同体系，实测 30 条链的 start/end 骨骼在 91 骨里全部存在：
+
+```
+Root root→root / Spine spine_01→spine_05 / Neck neck_01→neck_02 / Head head→head
+LeftLeg thigh_l→foot_l(goal LeftFootIK) / LeftArm upperarm_l→hand_l(goal LeftHandIK)
+LeftToe ball_l→ball_l / RightToe ball_r→ball_r / 其余为手指与锁骨单骨链
+```
+
+重建后的验证：`len(ctrl.get_retarget_chains()) == 30`，且**重新 load 资产后再读一次**
+（live controller 有缓存，新建时的计数不可信）。
+
+### 量「脚贴地」时要摘掉物理资产
+
+`get_actor_bounds()` 会把 `PHYS_*` 的胶囊体算进去，自动生成的胶囊体比脚底低约 5 cm，
+看起来像"网格陷进地面"。判据要分开：
+
+| 场景 | Nero | Dante | Vergil |
+|---|---|---|---|
+| 纯网格（临时把 `physics_asset` 设 None） | **-0.08** | **+0.94** | **+0.35** |
+| 含物理胶囊体 | -4.50 | -4.71 | -5.92 |
+
+**只有纯网格那一行才是网格质量指标**；含物理那行恒为负，不是缺陷。
+
 ### 骨架网格体之后：材质与物理资产（导入 SKM 时最容易漏的两件）
 
 **材质**：`import_materials=False`（避免 Interchange 生成一堆垃圾材质）会让 16 个槽全部
@@ -761,11 +837,38 @@ sub.assign_physics_asset(skm, pa)
 | Dante `pl0100_special_021` | — | 600 s 超时 |
 
 **它是确定性的，重烤只会再卡一次**（`basic_004` 重烤复现过）。所以处置只有一条：
-`bake_all.py --file-timeout <s>`（默认 600）超时 kill → 记 `failed` → **不要重试**。
+用 `--skip` 直接把它们排除，别指望超时慢慢兜：
+
+```bash
+bake_all.py ... --skip "pl0100_basic_004.fbx,pl0100_special_021.fbx"
+```
+
 比例很低（Nero 1/608、Dante 2/830），当作已知缺口写进最终账本即可。
 
 判据是「日志完全不动 + 进程还活着」，与「断点暂停」的区别是后者 `xdebug_get_debugger_status`
 返回 `paused`（Blender 不挂在 Rider 上，所以烘焙卡死只能用超时兜）。
+
+**但「日志不动」不等于死循环**——先查帧数。超长动作在并行下会远超默认超时：
+Nero `basic_003`（`Idle_leave_Start`）**2085 帧**，单进程理论 542 s，8 进程争抢后
+600 s 必被杀；看着和死循环一模一样。判据：`motion_names_<role>.json` 里 `frames > 1500`
+的一律把 `--file-timeout` 放宽到 **1800**，不要动 `--skip`。
+
+### 多分片：用 `--shard/--of`，不要用 `--pending-shard/--pending-of`
+
+`--pending-shard` 的切片发生在**「过滤掉已存在产物之后」**的列表上，而这个列表随磁盘状态变化。
+多个分片不是同一时刻启动时，各自看到的 pending 长度不同 → 切片错位，实测日志出现
+`p0of4: [6/187]` 与 `p3of4: [5/186]` **同时烤 `pl0100_basic_008`**，同时有文件两边都不管。
+
+`--shard/--of` 切在 `discover()` 出来的**完整 jobs 列表**上，与磁盘状态无关，切分固定不重叠：
+
+| 参数 | 切片对象 | 适合 |
+|---|---|---|
+| `--shard N --of M` | 完整 jobs（先切，后跳过已存在） | **多进程并行从头/续跑，一律用这个** |
+| `--pending-shard N --pending-of M` | 已过滤的 pending | 只在单进程收尾、把剩余量补切时用 |
+
+核对方法：每个分片的 `jobs` 数之和必须等于源总数
+（Dante 208+208+207+207 = 830，Vergil 168+167 = 335，Nero 304+304 = 608）。
+对不上就是切错了。
 
 ### 源数据边界：Nero 全量 608 → 可导入 572（2026-11-22 实测）
 
