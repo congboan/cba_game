@@ -583,7 +583,42 @@ ctrl.get_num_solvers()          # int（不要 len()）
 ctrl.get_solver_name(i) / get_solver_type(i) / get_solver_enabled(i)
 ```
 
-**`rotation_alpha` 决定手部会不会画出一个巨大的三轴环。** `apply_auto_fbik()` 把 4 个 goal 的
+**IK goal 的显示方块会因 Transform scale=100 而放大 100 倍。** 这是 viewport 里"goal 盒子巨大"的真因，
+排查时最容易漏，因为所有 rig 级和 goal 级数值看起来都正常。引擎源码
+`IKRigEditor/Private/RigEditor/IKRigEditMode.cpp`：
+
+```cpp
+const float Size      = IKRigAsset->GoalSize * Goal->SizeMultiplier;      // :122
+const float Thickness = IKRigAsset->GoalThickness * Goal->ThicknessMultiplier;
+IKRigDebugRendering::DrawWireCube(PDI, Goal->CurrentTransform, Color, Size, Thickness);  // :126
+```
+
+`DrawWireCube` 用的是 **`Goal->CurrentTransform`（含 scale）**，所以实际边长 = `GoalSize × SizeMultiplier × scale`。
+`apply_auto_fbik()` 用骨骼的当前变换初始化 goal，而我们的骨架是 **glTF ×100 导入**的，于是每个 goal 都带着
+`scale=(100,100,100)`：
+
+| Rig | GoalSize | SizeMultiplier | goal scale | 实际绘制尺寸 |
+|---|---|---|---|---|
+| IK_UEFN（正常） | 7 | 1.0 | **1** | 7 |
+| IK_Nero / IK_Dante / IK_Vergil | 7 | 1.0 | **100** | **700** |
+
+**这三个值（GoalSize / SizeMultiplier / scale）单独看都正常，只有乘起来才暴露。** 修复：
+
+```python
+for g in ctrl.get_all_goals():
+    name = str(g.get_editor_property('goal_name'))
+    t = ctrl.get_goal_current_transform(name)
+    t.scale3d = unreal.Vector(1.0, 1.0, 1.0)   # 注意：赋值后 s.x 会变成新值，想记录旧值要先存
+    ctrl.set_goal_current_transform(name, t)
+unreal.EditorAssetLibrary.save_asset(rig_path)
+```
+
+改 scale 不会移动 goal（`translation` 独立），改完应复核每个 goal 的 `loc` 仍等于对应骨骼的
+`get_ref_pose_transform_of_bone()` 位置。**这个 scale 不只是显示问题**：goal 的 transform 会传给 solver，
+scale 100 可能连带影响 IK 求解结果，所以必须修而不是关掉显示。
+
+**`rotation_alpha` 决定手部会不会额外画出一个三轴旋转环。**
+ `apply_auto_fbik()` 把 4 个 goal 的
 `rotation_alpha` 全填成 `1.0`，而 `IK_UEFN_Mannequin` 的手部是 `0.0`：
 
 | Goal | apply_auto_fbik 产出 | UEFN 参考值 |
