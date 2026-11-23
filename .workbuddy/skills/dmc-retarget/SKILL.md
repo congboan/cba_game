@@ -351,6 +351,62 @@ python <skill_dir>/scripts/bake_all.py \
 导入端那条已用 head 世界 Z = 169.33 验收，所以留导入端、删了 Blender 侧那段。
 **症状是「动画比骨骼小 100 倍」时，修 `import_anim.py`，不要修 `retarget_char.py`。**
 
+### root 骨 scale=100 的真相，以及厘米导出模式（2026-11-23 实证）
+
+**先纠正一个常见误判**：不是「整个骨架带 100 倍缩放」，**只有 `root` 一根骨带 scale=100**，
+另外 90 根全是 1。骨骼的局部位置是**米制**（`pelvis.head_local = 1.11`），root 的 100 负责把
+整棵树换算到厘米。这是 UE 处理米制 FBX 的标准做法。
+
+**导入路径不是变量**：用 `SkeletalMeshToolset.ImportFile`（Interchange，与手动 Import 对话框
+同一条路）和老的 `FbxImportUI + AssetImportTask`（FbxFactory）分别导入同一个 `Dante_Mannequin.fbx`，
+网格 bounds（194.39 / origin_z 98.14 / extent_x 51.29）与 91 根骨的 rest 变换**逐位相同**。
+所以「换导入方式能不能修好」的答案是**不能**，别再往这条路上花时间。
+
+要看骨骼 rest 用 `Skeleton.get_reference_pose()`，它返回 `AnimPose`（**不能** `len()`）：
+```python
+pose = skel.get_reference_pose()
+t = pose.get_ref_bone_pose('pelvis')      # 无参数顺序问题
+# 播放态用静态方法，顺序是 (anim, time, options)
+pose = unreal.AnimPoseExtensions.get_anim_pose_at_time(anim, 0.0, unreal.AnimPoseEvaluationOptions())
+t = pose.get_bone_pose('pelvis', unreal.AnimPoseSpaces.WORLD)     # 枚举是 AnimPoseSpaces（复数）
+```
+
+**要彻底消除 root scale=100，只能在导出端把数据换成厘米**，三个要素缺一不可：
+
+| 步骤 | 做法 | 漏掉的后果 |
+|---|---|---|
+| ① 骨骼 rest ×100 | `edit_bone.head/tail *= 100`（**不要**用 `transform_apply`） | 骨架仍是米制 |
+| ② 网格顶点 ×100 | `v.co *= 100` | Interchange 报 `nothing to import`（骨架与网格差 100 倍） |
+| ③ 场景单位声明厘米 | `scene.unit_settings.scale_length = 0.01` | 导出器再补一次 ×100 → 19439 cm |
+
+`global_scale` 必须保持 **1.0**：任何值都会在①的基础上再乘一次。
+`transform_apply` 不能用：mesh 是 armature 的子对象，父子各 apply 一次会变成 ×10000。
+
+开关已固化，**烘焙与导入必须成对选择**：
+
+```bash
+# 骨架
+env DMC_EXPORT_CM=1 blender -b --python rebuild_char.py -- Dante
+# 动画
+python bake_all.py ... --export-cm          # 内部给子进程注入 DMC_EXPORT_CM
+# 导入
+DMC_IMPORT_SCALE=1                          # import_anim.py 读这个环境变量
+```
+
+实测对照（Dante，同一动作）：
+
+| | 新（厘米导出 + 导入 scale=1） | 旧（米制 + 导入 scale=100） |
+|---|---|---|
+| 骨架高度 | 194.39 cm | 194.39 cm |
+| **root / 全部骨骼 scale** | **1.0** | **100.0** |
+| 动画首帧 pelvis Z | 107.95 cm | 108.33 cm |
+
+世界位置一致、只有 scale 从 100 变 1，这才是干净形态（`apply_auto_fbik` 不再把 100 传给 IK goal）。
+默认 `DMC_IMPORT_SCALE=100` / 不带 `DMC_EXPORT_CM` 仍然是旧的米制行为，可作为回滚点。
+
+**注意**：换格式等于换骨架 rest，现有动画资产会全部失配，必须整批重烤重导。
+只重建骨架 FBX 而不重烤动画，会得到「scale=1 的骨架 + scale=100 的动画」这种更糟的组合。
+
 ### 开工自检（新 session 先跑这三条，别凭印象）
 
 | 检查 | 怎么查 | 期望 |
