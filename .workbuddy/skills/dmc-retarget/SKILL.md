@@ -561,6 +561,48 @@ Nero 194.3 / Dante 194.4 / Vergil 198.5 cm，三者应同量级。
 只判 `tmax<=0.002` 会漏掉后者，然后在 Interchange 里反复命中 `0x80000003` 断言。
 统一判据：**`animations[0].samplers[].input` 的 accessor `count <= 2`**。
 
+### IK Rig：链能复制，goal 和 solver 只能靠 apply_auto_fbik()
+
+每个角色一份 `Mannequin/<Role>/Rigs/IK_<Role>_Mannequin`。与 `IK_UEFN_Mannequin` 对比后的结论：
+
+| 项 | 说明 |
+|---|---|
+| retarget chains | 30 条，三骨架同构 → **可从任一现有 rig 逐条复制** |
+| 链命名差异 | Nero 叫 `LeftFoot`/`RightFoot`，UEFN 叫 `LeftToe`/`RightToe`，**骨骼都是 `ball_l`/`ball_r`**，纯命名差别 |
+| IK Goals | 4 个：`LeftFootIK→foot_l`、`LeftHandIK→hand_l`、`RightFootIK→foot_r`、`RightHandIK→hand_r` |
+| Solver | 1 个 `Full Body IK`（`IKRigFullBodyIKSolver`，enabled） |
+
+**读**（`IKRigController`）：
+
+```python
+ctrl = unreal.IKRigController.get_controller(rig)
+ctrl.get_retarget_chains()      # 返回 BoneChain 结构体数组，不是 FName！
+# start_bone / end_bone 本身又是 FBoneReference，字段名 bone_name —— 要逐层取，str() 出来是结构体 repr
+ctrl.get_all_goals()            # IKGoal 数组：goal_name / bone_name
+ctrl.get_num_solvers()          # int（不要 len()）
+ctrl.get_solver_name(i) / get_solver_type(i) / get_solver_enabled(i)
+```
+
+**写**：只有一条路真正生效 ——
+
+```python
+ctrl.set_retarget_root('pelvis')                      # 有效
+ctrl.add_retarget_chain(name, start, end, goal)        # 有效
+ctrl.apply_auto_fbik()                                 # 有效：一步生成 4 个 goal + Full Body IK
+```
+
+**两个静默失败的坑**（都试过）：
+
+- `ctrl.add_new_goal(bone, goal_name)` —— 不抛错，但 `get_all_goals()` 仍然是空，等于没建
+- `ctrl.add_solver(...)` —— 传类/实例都报 `Cannot nativize 'IKRigFullBodyIKSolver...'`（参数是 InstancedStruct，
+  Python 侧造不出来）；传字符串 `"Full Body IK"` 不报错但 `get_num_solvers()` 仍为 0
+
+换句话说：**链可以手工复制，goal 和 solver 必须交给 `apply_auto_fbik()`**。它对已配置过的 rig 幂等，
+先判 `get_num_solvers()==0` 再调即可。
+
+Dante/Vergil 的 rig 一开始是空壳（0 链、`retarget_root` 为 `None`，只绑了网格体），
+所以换角色时不仅要补 goal/solver，链也要从模板复制过去。
+
 ### 骨架网格体之后：材质与物理资产（导入 SKM 时最容易漏的两件）
 
 **材质**：`import_materials=False`（避免 Interchange 生成一堆垃圾材质）会让 16 个槽全部
