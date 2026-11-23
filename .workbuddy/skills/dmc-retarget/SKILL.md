@@ -583,6 +583,28 @@ ctrl.get_num_solvers()          # int（不要 len()）
 ctrl.get_solver_name(i) / get_solver_type(i) / get_solver_enabled(i)
 ```
 
+**`rotation_alpha` 决定手部会不会画出一个巨大的三轴环。** `apply_auto_fbik()` 把 4 个 goal 的
+`rotation_alpha` 全填成 `1.0`，而 `IK_UEFN_Mannequin` 的手部是 `0.0`：
+
+| Goal | apply_auto_fbik 产出 | UEFN 参考值 |
+|---|---|---|
+| LeftFootIK / RightFootIK | 1.0 | 1.0 |
+| LeftHandIK / RightHandIK | **1.0** | **0.0** |
+
+`rotation_alpha > 0` 时编辑器会在 goal 位置绘制**旋转 gizmo（三轴彩色环）**，尺寸远大于位置 gizmo。
+手部两个 goal 都设 1.0 之后，视图里就会出现覆盖半个视口的大彩环，看起来像"配置炸了"，
+但 `goalSize` / `goalThickness` / `drawGoals` 三个显示属性其实与 UEFN 完全相同 —— 唯一差别就是这个 alpha。
+
+```python
+for g in ctrl.get_all_goals():
+    if str(g.get_editor_property('goal_name')) in ('LeftHandIK', 'RightHandIK'):
+        g.set_editor_property('rotation_alpha', 0.0)   # 直接改有效，不是结构体副本
+unreal.EditorAssetLibrary.save_asset(rig_path)
+```
+
+排查这类"数据显示异常"时，先比 `goalSize`/`goalThickness`/`drawGoals`，再比每个 goal 的
+`position_alpha`/`rotation_alpha`；这六个值一致就说明是相机距离或视口显示开关，不是资产问题。
+
 **写**：只有一条路真正生效 ——
 
 ```python
