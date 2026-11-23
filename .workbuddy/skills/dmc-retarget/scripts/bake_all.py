@@ -89,6 +89,11 @@ def main() -> int:
     # 全量分片此时已经无济于事（快的分片早跑完了，慢的分片里还压着全部剩余量）。
     parser.add_argument("--pending-shard", type=int, default=-1)
     parser.add_argument("--pending-of", type=int, default=1)
+    # 厘米导出模式：把骨骼/网格数值烘成厘米再导出，配合 import_anim.py 的
+    # DMC_IMPORT_SCALE=1。产物在 UE 里骨骼 scale=1，不会再污染 IK goal 的变换。
+    # 旧格式（不传此开关）在 UE 里是 root scale=100，导入端要用 DMC_IMPORT_SCALE=100。
+    # 两种格式的 FBX 不能混用，重烤与重导必须成对选择。
+    parser.add_argument("--export-cm", action="store_true")
     args = parser.parse_args()
 
     jobs = discover(args.glb_root, args.prefix)
@@ -124,6 +129,12 @@ def main() -> int:
         pending = pending[args.pending_shard::args.pending_of]
 
     started = time.time()
+    # 子进程环境：--export-cm 时给 retarget_char.py 打开厘米导出模式，
+    # 让 FBX 里骨骼与网格都是厘米数值（UE 端才能 import_uniform_scale=1，
+    # 骨骼 scale 保持 1，IK goal 不被 100 倍污染）。
+    child_env = dict(os.environ)
+    if getattr(args, "export_cm", False):
+        child_env["DMC_EXPORT_CM"] = "1"
     with open(log_path, "a", encoding="utf-8") as log:
         log.write("\n=== bake_all shard %s: %d jobs, %d pending, %d already baked ===\n"
                   % (tag, len(jobs), len(pending), skipped))
@@ -144,7 +155,8 @@ def main() -> int:
                            job["glb"], job["target"], job["anim"], args.blend]
                     handle = open(os.path.join(log_dir, "w_%s_%03d.log" % (tag, index)), "w",
                                   encoding="utf-8")
-                    proc = subprocess.Popen(cmd, stdout=handle, stderr=subprocess.STDOUT)
+                    proc = subprocess.Popen(cmd, stdout=handle, stderr=subprocess.STDOUT,
+                                            env=child_env)
                     running.append((proc, job, handle, time.time()))
                     log.write("[%d/%d] start %s\n" % (done + len(running), len(pending), job["fbx"]))
                     log.flush()

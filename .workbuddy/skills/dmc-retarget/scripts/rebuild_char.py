@@ -666,11 +666,49 @@ bpy.context.view_layer.objects.active = tgt
 bpy.ops.wm.save_as_mainfile(filepath=OUT_BLEND)
 print("saved", OUT_BLEND)
 
+# ---------------------------------------------------------------- unit fix
+# DMC_EXPORT_CM=1 时把骨骼 rest 与网格顶点同步 ×100 再导出，让 FBX 里
+# 「位置就是厘米 + root 骨 scale=1」。UE 端就能用 import_uniform_scale=1 导入，
+# 不会再有 100 倍的 root scale 污染 apply_auto_fbik 生成的 IK goal。
+#
+# 实证要点（2026-11-23）：
+#   - 只改 scene.unit_settings.scale_length + global_scale 无效，导出器仍写 root scale=100；
+#   - 只用 bpy.ops.transform_apply 缩放，父子关系会让网格被乘两次（实测 19439）；
+#   - 只放大骨骼不放大网格，Interchange 直接拒绝（"nothing to import"）。
+# 所以这里一律直接改数据（edit_bone.head/tail、v.co），不走 transform_apply。
+# blend 已在上面保存，保持米制，供 retarget_char.py 复用。
+EXPORT_CM = os.environ.get('DMC_EXPORT_CM', '0') == '1'
+if EXPORT_CM:
+    CM = 100.0
+    bpy.ops.object.mode_set(mode='OBJECT')
+    bpy.ops.object.select_all(action='DESELECT')
+    tgt.select_set(True)
+    bpy.context.view_layer.objects.active = tgt
+    bpy.ops.object.mode_set(mode='EDIT')
+    for eb in tgt.data.edit_bones:
+        eb.head = eb.head * CM
+        eb.tail = eb.tail * CM
+    bpy.ops.object.mode_set(mode='OBJECT')
+    for v in mesh.data.vertices:
+        v.co *= CM
+    mesh.data.update()
+    # 必须同时把场景单位声明成厘米：数据已是厘米，若 unit scale 仍是「1 BU = 1 m」，
+    # 导出器会认为这是「米制数值」再补一个 root scale=100，结果放大 100 倍
+    # （实测：漏掉这行 → UE 里高度 19439 cm、root scale=100）。
+    bpy.context.scene.unit_settings.system = 'METRIC'
+    bpy.context.scene.unit_settings.scale_length = 0.01
+    print("unit fix: pelvis at", tgt.data.bones["pelvis"].head_local,
+          "| mesh verts scaled:", len(mesh.data.vertices),
+          "| unit scale_length:", bpy.context.scene.unit_settings.scale_length)
+    bpy.ops.object.select_all(action='DESELECT')
+    tgt.select_set(True)
+    mesh.select_set(True)
+    bpy.context.view_layer.objects.active = tgt
+
 bpy.ops.export_scene.fbx(
     filepath=OUT_FBX,
-    # 与 retarget_char.py 同一组参数：global_scale=100 把米制位置烘成厘米，
-    # apply_scale_options='FBX_SCALE_NONE' 禁止用骨骼 scale=100 表达单位换算
-    # （apply_unit_scale 在新版已无效，实测加了仍是 19439 = 194x100x100）。
+    # 保持 1.0：数值的单位换算在导出前已经烘进数据（见上方 unit fix），
+    # 任何 global_scale 都会在此基础上再乘一次（实测 global_scale=100 得 19439）。
     global_scale=1.0,
     add_leaf_bones=False,
     use_selection=True,

@@ -79,8 +79,12 @@ _SUFFIX = ('_' + STATE_TAG) if STATE_TAG else ''
 PROGRESS_FILE = os.path.join(STATE_DIR, 'imported_v3%s.txt' % _SUFFIX)
 REPORT_FILE = os.path.join(STATE_DIR, 'imported_v3_report%s.json' % _SUFFIX)
 
-# 烘焙产物是「米制数值 + 厘米声明」，导入时补 x100。详见模块 docstring。
-IMPORT_UNIFORM_SCALE = 100.0
+# 烘焙产物有两种格式，导入缩放必须配套，否则差 100 倍：
+#   - 旧格式（DMC_EXPORT_CM 未设）：FBX 里是米制数值 + 厘米声明 → 这里补 100；
+#     副作用是 UE 端 root 骨 scale=100，apply_auto_fbik 会把它复制给 IK goal。
+#   - 新格式（DMC_EXPORT_CM=1 烘焙）：FBX 里已经是厘米数值 → 这里用 1；
+#     root 骨 scale=1，IK goal 不再被污染。
+IMPORT_UNIFORM_SCALE = float(_env('DMC_IMPORT_SCALE', '100'))
 # 每次 execute_python 调用处理多少个文件。编辑器在调用期间是冻结的，所以这个值
 # 决定单次卡顿时长（约 2 秒/个）；全量导入靠反复调用推进，不是一次跑完。
 BATCH_LIMIT = int(_env('DMC_BATCH_LIMIT', '20'))

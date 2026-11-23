@@ -252,16 +252,74 @@ for f in range(f0, f1 + 1):
         pb.keyframe_insert("rotation_quaternion", frame=f)
 
 # ---------------------------------------------------------------- unit fix
-# UE converts mesh vertices m->cm but leaves animation bone translations in metres,
-# so bone POSITIONS must be centimetres while LENGTHS stay metres (OrientAndScale
-# uses length as its scale reference).
-bpy.ops.object.select_all(action='DESELECT')
-tgt.select_set(True)
-bpy.context.view_layer.objects.active = tgt
-# NOTE: the x100 bone-position bake is temporarily disabled. It made UE reject the
-# FBX outright ("produced no assets"), so first prove the skeleton/skin/animation are
-# correct at metre scale, then solve the unit conversion separately.
-print("bone positions left in metres; pelvis at", tgt.data.bones["pelvis"].head_local)
+# 目标：让导出的 FBX 里「骨骼位置就是厘米、root 骨 scale=1」，从而 UE 导入时不需要
+# import_uniform_scale=100，也就不会有 100 倍的 root scale 污染 apply_auto_fbik 生成的 IK goal。
+#
+# 关键实证（2026-11-23）：
+#   - 只改 scene.unit_settings.scale_length + global_scale 无效，导出器仍写 root scale=100；
+#   - 只放大骨骼、不放大网格，Interchange 会直接拒绝（"nothing to import"）——
+#     这就是本文件历史上那段 "x100 bone-position bake … produced no assets" 的真因；
+#   - 骨骼 rest、目标网格顶点**同步** ×100 才成立，UE 端得到 root scale=1 且高度不变。
+# 开关：DMC_EXPORT_CM=1 启用新格式；不设则保持旧的米制导出（回滚点）。
+EXPORT_CM = os.environ.get('DMC_EXPORT_CM', '0') == '1'
+CM = 100.0
+if EXPORT_CM:
+    bpy.ops.object.select_all(action='DESELECT')
+    tgt.select_set(True)
+    bpy.context.view_layer.objects.active = tgt
+
+    # 1) 骨架 rest 乘 100（edit_bone.head/tail 是 armature 空间坐标，直接乘最可控；
+    #    bpy.ops.transform.resize 会引入 armature 对象旋转，实测坐标会算错）
+    bpy.ops.object.mode_set(mode='EDIT')
+    for eb in tgt.data.edit_bones:
+        eb.head = eb.head * CM
+        eb.tail = eb.tail * CM
+    bpy.ops.object.mode_set(mode='OBJECT')
+
+    # 2) action 里的 location 曲线同步乘 100，否则烘焙采样出来仍是米制位移
+    #    Blender 4.4+ 是 slotted action：action.fcurves 已不存在，曲线挂在
+    #    action.layers[].strips[].channelbags[].fcurves 上（5.3 实测）。
+    if tgt.animation_data and tgt.animation_data.action:
+        act = tgt.animation_data.action
+        if hasattr(act, 'fcurves'):
+            curves = list(act.fcurves)
+        else:
+            curves = []
+            for layer in act.layers:
+                for strip in layer.strips:
+                    for cb in strip.channelbags:
+                        curves.extend(cb.fcurves)
+        n_loc = 0
+        for fc in curves:
+            if fc.data_path.endswith('.location'):
+                for kp in fc.keyframe_points:
+                    kp.co[1] *= CM
+                    kp.handle_left[1] *= CM
+                    kp.handle_right[1] *= CM
+                fc.update()
+                n_loc += 1
+        print("unit fix: scaled %d location fcurves (of %d total)" % (n_loc, len(curves)))
+
+    # 3) 目标网格顶点乘 100（漏了这步 Interchange 会因为骨架与网格差 100 倍而拒绝）
+    n_vert = 0
+    for ob in bpy.data.objects:
+        if ob.type == 'MESH' and ob.parent == tgt:
+            for v in ob.data.vertices:
+                v.co *= CM
+            ob.data.update()
+            n_vert += len(ob.data.vertices)
+    # 4) 场景单位声明成厘米：数据已是厘米，若 unit scale 仍按「1 BU = 1 m」解释，
+    #    导出器会再补 root scale=100（rebuild_char.py 漏这行时实测放大 100 倍）。
+    bpy.context.scene.unit_settings.system = 'METRIC'
+    bpy.context.scene.unit_settings.scale_length = 0.01
+    print("unit fix: scaled %d vertices; pelvis at %s; unit scale_length=%s" % (
+        n_vert, tgt.data.bones["pelvis"].head_local,
+        bpy.context.scene.unit_settings.scale_length))
+else:
+    bpy.ops.object.select_all(action='DESELECT')
+    tgt.select_set(True)
+    bpy.context.view_layer.objects.active = tgt
+    print("bone positions left in metres; pelvis at", tgt.data.bones["pelvis"].head_local)
 
 # drop the source arms, but KEEP the target mesh: a skeleton-only FBX makes
 # Interchange report "no valid Skeleton" and produce no assets at all
