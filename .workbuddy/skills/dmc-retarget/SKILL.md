@@ -50,6 +50,67 @@ unreal.load_asset('<已验收的动画资产>').get_editor_property('asset_impor
 （FbxFactory 动画专用 + `import_uniform_scale=100`）、命名规则（用动作名不用序号）、
 四项验收门禁和续跑入口。不要重新推导，也不要走 `ImportAnimationOnly`。
 
+> 注意：这一段描述的是**旧米制格式**的导入配方（scale=100）。自 2026-11-24 起，
+> 全量重建走**厘米格式**（`DMC_EXPORT_CM=1` + `DMC_IMPORT_SCALE=1`），见下一节 SOP。
+> 旧格式仅作为「不重建、只补几个动画」时的兼容路径保留。
+
+## 全量重建 SOP（2026-11-24 完整跑通，三套角色）
+
+换骨架格式、换角色、或需要一次性重建时按这个顺序做。四个脚本都在本技能 `scripts/`：
+
+| 阶段 | 脚本 | 执行环境 | 产物 |
+|---|---|---|---|
+| ① 骨架 | `rebuild_skeletons.py` | 命令行（调 Blender） | `<Role>_Mannequin.fbx`（厘米格式） |
+| ② 动画 | `rebuild_animations.py` | 命令行（调 bake_all + Blender） | `baked_cm_<role>/*.fbx` |
+| ③ 骨架/材质/物理/IK | `rebuild_in_editor.py` | **UE 编辑器内** python | SKM / SK / PHYS / IK_Rig |
+| ④ 动画导入 | `rebuild_import_driver.py` | **UE 编辑器内** python | AnimSequence |
+
+```bash
+# ① 三套骨架（每个约 40 秒）
+python .workbuddy/skills/dmc-retarget/scripts/rebuild_skeletons.py --blender <blender.exe>
+
+# ② 全部动画（1770 个，10 分片约 3.5 小时；CPU 打满、磁盘 0.6%，瓶颈是 CPU）
+python .workbuddy/skills/dmc-retarget/scripts/rebuild_animations.py --blender <blender.exe>
+```
+
+```python
+# ③ UE 内：清场 -> 导入骨架 -> 材质 -> 物理 -> IK -> 验收
+import os
+os.environ['REBUILD_STAGE'] = 'all'          # 或单独跑 cleanup/import_skel/materials/physics/ik/verify
+p = r'E:/Unreal Projects/cba_game/.workbuddy/skills/dmc-retarget/scripts/rebuild_in_editor.py'
+exec(compile(open(p, encoding='utf-8').read(), p, 'exec'))
+
+# ④ UE 内：逐角色串行导动画（每个约 20-40 分钟，异步 tick，用 Saved/import_driver_status.json 看进度）
+os.environ['REBUILD_ROLE'] = 'nero'          # nero -> dante -> vergil
+p = r'E:/Unreal Projects/cba_game/.workbuddy/skills/dmc-retarget/scripts/rebuild_import_driver.py'
+exec(compile(open(p, encoding='utf-8').read(), p, 'exec'))
+```
+
+**验收判据（`REBUILD_STAGE=verify` 直接打印全套）**：
+
+| 指标 | 合格值 | 不合格说明 |
+|---|---|---|
+| 全部骨骼 `scale` | **1.0** | 米制格式是 `root=100` |
+| 纯网格蒙皮后最低点 | **±2 cm** 内 | 米制格式 -13 ~ -20 cm（脚陷地） |
+| IK goal 的 `Transform.scale` | **1** | 旧格式 100，方块放大 100 倍 |
+| IK `goal_size` | **7.0** | 旧格式要靠 0.07 补偿 |
+| IK 链数 | **30** | 重载后再读才可信 |
+| 材质 `grid_left` | **0**（Nero 允许 1：`m_handR` 槽历史为空） | 说明漏绑 |
+
+**四条硬约束，违反任何一条都会白跑几小时**：
+
+1. **烘焙与导入必须成对切换**。厘米 FBX 配 `DMC_IMPORT_SCALE=1`，米制 FBX 配 `100`。
+   混用差 100 倍，且「只重烤骨架不重烤动画」会得到 scale=1 骨架 + scale=100 动画，比现状更糟。
+2. **动画必须输出到新目录**。`bake_all.py` 会跳过已存在产物，指向旧目录等于什么都没做。
+3. **多分片一律用 `--shard/--of`**，不要用 `--pending-shard`（切片位置随磁盘状态漂移，会重复+漏）。
+   核对：各分片 jobs 数之和 == 源总数（Dante 208×2+207×2=830）。
+4. **`--file-timeout 1800`**，只用 `--skip` 排掉确认死循环的三个文件。
+   2000+ 帧的动作在并行下会超 600 s，看着和死循环一样。
+
+**参考实测数据（2026-11-24）**：烘焙 Nero 607 / Dante 828 / Vergil 335 = 1770；
+导入 1665（Nero 568 / Dante 764 / Vergil 333）；缺 3 个确定性死循环
+（`pl0000_gt_jabara_013`、`pl0100_basic_004`、`pl0100_special_021`）。
+
 ## 覆盖缺口（先认清边界，别虚构门禁）
 
 产物是 FBX，验证跑在 Blender 进程里，`pre_write` 看不到这条路径。因此：
