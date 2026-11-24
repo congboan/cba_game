@@ -162,6 +162,61 @@ tgt.animation_data.action = action
 ROOT_LIKE = {"root"}
 HIP_SRC = bone_src.get("pelvis")
 
+# ---------------------------------------------------------------- Y-up 动画通道修正
+# 有些 clip 的**动画通道是 Y-up 而 bind 是 Z-up**，且发生在同一个 armature 内（对象变换是
+# 单位矩阵，所以不是 obj.matrix_world 造成的）。上面用 rest 点集做的 Kabsch 完全看不到：
+# rest 两边一致 → 判 0.00 度 → 不修正。后果分两层：
+#   1) shift = pose - rest 把整个骨盆静止向量当成根位移 → 角色整体沉到地下 ~107/111 cm；
+#   2) 每个骨的 dq = pose_q @ rest_q⁻¹ 带着 90° 帧误差 → 整具骨架的旋转塌缩到 root 附近。
+# 判据：骨盆 rest 的主轴在 Z，而动画通道（首帧）的主轴在 Y。命中就把每个 pose 矩阵左乘
+# (x,y,z)->(x,z,-y)，统一换到 rest 帧再算 dq / shift / foot-plant。
+POSE_FIX = None
+ROT_FIX = None
+if HIP_SRC is not None:
+    _harm0, _hrest0 = HIP_SRC
+    _rz = _hrest0.translation.z
+    scene.frame_set(f0)
+    bpy.context.view_layer.update()
+    _p0 = _harm0.pose.bones["Hip"].matrix.translation
+    # 判据必须**只看竖直分量是否被换到 -Y 上**，不能只看「Y 分量比 Z 大」：
+    # 有大量位移的动作（Vergil basic_012 的 Hip 跑到 y=3.94 m）会误命中，
+    # 那样等于给正常 clip 平白加 90°，实测把它从 -32 cm 弄成 -539 cm。
+    _sig = (abs(_rz) > 0.5
+            and abs(_p0.y + _rz) < 0.35 * _rz
+            and abs(_p0.z) < 0.35 * _rz)
+    if _sig:
+        _M = Matrix(((1.0, 0.0, 0.0, 0.0),
+                     (0.0, 0.0, 1.0, 0.0),
+                     (0.0, -1.0, 0.0, 0.0),
+                     (0.0, 0.0, 0.0, 1.0)))
+        POSE_FIX = _M
+        # 平移通道是 Y-up 不代表旋转通道也是：有些 clip 只有 root/hip 的位移换了帧，
+        # 骨骼旋转本来就在 rest 帧里。此时把 _M 也乘到旋转上会让每根骨多转 90°。
+        # 两种假设各算一遍「所有映射骨的旋转偏离角之和」，取小的那个。
+        _sum_raw = 0.0
+        _sum_fix = 0.0
+        for _s, _t, _a, _rest in pairs:
+            _m = _a.pose.bones[_s].matrix
+            _rq = _rest.to_quaternion().inverted()
+            _sum_raw += (_m.to_quaternion() @ _rq).angle
+            _sum_fix += ((_M @ _m).to_quaternion() @ _rq).angle
+        ROT_FIX = _M if _sum_fix < _sum_raw else None
+        print("Y-up animation channels detected (hip rest z=%.4f, pose y=%.4f, z=%.4f); "
+              "translation fix=ON rotation fix=%s (angle sum raw=%.1f fix=%.1f rad)"
+              % (_rz, _p0.y, _p0.z, "ON" if ROT_FIX is not None else "OFF", _sum_raw, _sum_fix))
+
+
+def _pose_matrix(arm, bone, rotation=False):
+    m = arm.pose.bones[bone].matrix
+    fix = ROT_FIX if rotation else POSE_FIX
+    return (fix @ m) if fix is not None else m
+
+
+def _pose_translation(arm, bone):
+    return _pose_matrix(arm, bone).translation
+
+
+
 TWIST_CHAINS = [
     ("l", "lowerarm_l", "hand_l", "lowerarm_twist_01_l", "lowerarm_twist_02_l"),
     ("r", "lowerarm_r", "hand_r", "lowerarm_twist_01_r", "lowerarm_twist_02_r"),
@@ -172,7 +227,7 @@ for f in range(f0, f1 + 1):
     scene.frame_set(f)
     for s, t, a, rest in pairs:
         # pure rotation: to_quaternion normalises away any scale in the glTF matrices
-        dq = a.pose.bones[s].matrix.to_quaternion() @ rest.to_quaternion().inverted()
+        dq = _pose_matrix(a, s, rotation=True).to_quaternion() @ rest.to_quaternion().inverted()
         target_q = dq @ tgt_rest[t].to_quaternion()
         pb = tgt.pose.bones[t]
         cur = pb.matrix
@@ -182,20 +237,20 @@ for f in range(f0, f1 + 1):
     # root carries the crouch translation (plain positional difference, NOT matrix delta)
     if HIP_SRC is not None:
         harm, hrest = HIP_SRC
-        shift = harm.pose.bones["Hip"].matrix.translation - hrest.translation
+        shift = _pose_translation(harm, "Hip") - hrest.translation
         rb = tgt.pose.bones["root"]
         rb.matrix = Matrix.Translation(tgt_rest["root"].translation + shift) @ rb.matrix.to_3x3().to_4x4()
         bpy.context.view_layer.update()
         if f == f0:
             print(f"DEBUG hip rest={[round(v, 4) for v in hrest.translation]} "
-                  f"pose={[round(v, 4) for v in harm.pose.bones['Hip'].matrix.translation]} "
+                  f"pose={[round(v, 4) for v in _pose_translation(harm, 'Hip')]} "
                   f"shift={[round(v, 4) for v in shift]}")
             print(f"DEBUG pelvis now={[round(v, 4) for v in tgt.pose.bones['pelvis'].matrix.translation]}")
 
     # foot plant: drop root by the gap between source and target ankle height
     try:
-        sl = min(bone_src["foot_r"][0].pose.bones["L_Foot"].matrix.translation.z,
-                 bone_src["foot_r"][0].pose.bones["R_Foot"].matrix.translation.z)
+        _fa = bone_src["foot_r"][0]
+        sl = min(_pose_translation(_fa, "L_Foot").z, _pose_translation(_fa, "R_Foot").z)
         tl = min(tgt.pose.bones["foot_l"].matrix.translation.z,
                  tgt.pose.bones["foot_r"].matrix.translation.z)
         drop = tl - sl

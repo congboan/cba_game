@@ -900,9 +900,23 @@ sub.assign_physics_asset(skm, pa)
 
 判据：Persona 右上角 `Approx Size` 的 Z 若等于「纯网格高 + 物理体膨出」而不是网格高，
 就是这个问题（Vergil 实测 210.1 vs 网格 198.5）。想看贴地就把 SKM 的 `physics_asset`
-临时置空再量；正式修法是收紧 PHYS_* 里脚/鞋相关胶囊体，或按 body 关掉
-`bConsiderForBounds`（UE 5.9 的 Python **读不到** `PhysicsAsset` 的 body 列表，
-这步只能走 Physics Asset 编辑器或 C++）。
+临时置空再量。
+
+**MCP 的 PhysicsAssetToolset 修不掉这个膨胀（2026-11-24 实测）**：
+`PhysicsToolsets.PhysicsAssetToolset` 有 `SetCapsule/SetBox/SetSphere/RemoveBody/GetBodyShapes/
+CreateFromMesh`，能读能改胶囊体，但**组件 bounds 是物理体创建时算好的缓存**，改形状不会刷新它：
+
+| 操作 | with-physics bounds 是否变化 |
+|---|---|
+| 把 foot_l 的胶囊 center.z +5 | 不变（-4.50） |
+| 把 foot_l 的 radius 8.83 → 4.41 | 不变（-4.50） |
+| `RemoveBody("foot_l")` | 不变（-4.50） |
+| `CreateFromMesh` 全新生成一份 | 一样膨胀（136.3 x 69.7 x 205.3） |
+
+结论：**自动拟合的物理体天生就把 bounds 撑大 4~6 cm**，工具层面收不掉。当前处置是
+`physics_asset = None`（资产 PHYS_*_Mannequin 保留在磁盘），Persona/关卡里网格因此与
+`get_bounds()` 完全一致、不再浮空；等真正要 ragdoll 时再手作物理体并重新挂上。
+挂回去只要一行：`skm.set_editor_property('physics_asset', unreal.load_asset(path))`。
 
 **不要用「正交视图里看着浮空」判断网格是否贴地**：先量 `get_bounds()` 的 z_min，再查物理体。
 
@@ -939,9 +953,22 @@ sole = min(pose.get_bone_pose(b, unreal.AnimPoseSpaces.WORLD).translation.z
 ```
 
 清单产物：`Saved/dmc_anim_ground_report.md`（按 A/B/C/D 分类，逐条列出）+
-`Saved/anim_ground_audit2.json`（原始采样）。修法方向：让 `shift` 与 `hrest` 处在同一坐标系
-（按 pose 读数的分量互换判定 Y-up，或在 R_FIX 判定里加入「动画曲线坐标系」这一路），
-然后只重烤命中的 ~88 段，不必全量重来。
+`Saved/anim_ground_audit2.json`（原始采样）。
+
+**已落地的修法（2026-11-24）**：`retarget_char.py` 在帧循环之前做一次 `POSE_FIX` 检测 ——
+骨盆 rest 的主轴在 Z、而动画通道首帧的主轴在 Y 时，构造
+`(x,y,z)->(x,z,-y)` 的矩阵，帧循环里**所有** `pose.bones[].matrix` 读数先左乘它，
+`dq` / `shift` / foot-plant 三处全部走同一个 `_pose_matrix()` / `_pose_translation()` 包装。
+只修 `shift` 不够：B 类（塌缩）是**旋转**坏，`dq` 带着 90° 帧误差会让骨架缩到 root 附近
+（实测修 shift 后 sole 从 -119.62 抬到 -8.49、但 pelvis/head 仍在 0；补上旋转修正后
+pelvis=111.13、foot=11.71、head=176.47，与正常 clip 差 <3 cm）。
+
+定向重烤用 `bake_all.py --only @<名单文件>`（命中集合强制重烤，忽略「产物已存在」）。
+实测命中 251 段（Nero 79 / Dante 136 / Vergil 36，判据 = 日志里 `hip rest` 主轴在 Z
+且 `hip pose` 主轴在 Y），重烤 + 定向重导约 25 分钟，不必全量重来。
+**副作用**：`frame range 0 0` 的单帧 clip（如 `pl0000_br_012`、`pl0000_strafe_023`）
+重烤后 FBX 里没有 action，导入报 `FAIL_NO_ASSET` —— 这类源动作本身没有可烘的帧，
+与修法无关，留旧资产即可。
 
 ### 少数动作会让 retarget 真死循环（必须靠超时保护，别重烤）
 

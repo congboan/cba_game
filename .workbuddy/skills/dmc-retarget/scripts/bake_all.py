@@ -98,6 +98,8 @@ def main() -> int:
     # 每个白等一次 --file-timeout。实测名单：pl0100_basic_004、pl0100_special_021、
     # pl0000_gt_jabara_013。逗号分隔，只写文件名。
     parser.add_argument("--skip", default="")
+    # 定向重烤（见 pending 构造处的注释）。例：--only @Saved/bad_fbx.txt
+    parser.add_argument("--only", default="")
     args = parser.parse_args()
 
     jobs = discover(args.glb_root, args.prefix)
@@ -121,6 +123,16 @@ def main() -> int:
     skipped = 0
     failed: list[str] = []
     skip_set = set(s.strip() for s in getattr(args, "skip", "").split(",") if s.strip())
+    # `--only` 定向重烤：逗号分隔的 FBX 名（或 @文件，每行一个）。命中集合内**强制重烤**
+    # （忽略「产物已存在」的跳过），用于修完 retarget_char.py 后只重做受影响的 clip，
+    # 不必把 1665 段全部重来。
+    only_arg = getattr(args, "only", "") or ""
+    only_set = set()
+    if only_arg.startswith("@"):
+        with open(only_arg[1:], encoding="utf-8") as fh:
+            only_set = {line.strip() for line in fh if line.strip()}
+    elif only_arg:
+        only_set = {s.strip() for s in only_arg.split(",") if s.strip()}
     pending = []
     for job in jobs:
         if job["fbx"] in skip_set:
@@ -128,10 +140,21 @@ def main() -> int:
             continue
         target = os.path.join(args.out, job["fbx"])
         job["target"] = target
+        if only_set:
+            if job["fbx"] in only_set:
+                pending.append(job)
+            else:
+                skipped += 1
+            continue
         if os.path.isfile(target) and os.path.getsize(target) > 0:
             skipped += 1
         else:
             pending.append(job)
+
+    if only_set:
+        missing = only_set - {job["fbx"] for job in jobs}
+        if missing:
+            print("ONLY_NOT_FOUND %d: %s" % (len(missing), sorted(missing)[:8]))
 
     if args.pending_of > 1 and args.pending_shard >= 0:
         pending = pending[args.pending_shard::args.pending_of]
