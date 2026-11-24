@@ -96,6 +96,8 @@ exec(compile(open(p, encoding='utf-8').read(), p, 'exec'))
 | IK `goal_size` | **7.0** | 旧格式要靠 0.07 补偿 |
 | IK 链数 | **30** | 重载后再读才可信 |
 | 材质 `grid_left` | **0**（Nero 允许 1：`m_handR` 槽历史为空） | 说明漏绑 |
+| 动画 sole 采样 | 每段 6 帧内 `min(foot/ball)` 都 **≥ -5 cm** | 见「部分 clip 的 root 被写成骨盆静止高度」；A/B/D 类命中即不合格 |
+| Persona `Approx Size` 的 Z | 等于**纯网格高**（Nero 194.3 / Dante 194.4 / Vergil 198.5） | 多出 4~6 cm = 物理体胶囊体撑大组件 bounds，Persona 会抬角色 |
 
 **四条硬约束，违反任何一条都会白跑几小时**：
 
@@ -885,6 +887,61 @@ sub.assign_physics_asset(skm, pa)
 ```
 
 生成物是每骨一个 capsule 的初版，够用但偏密，需要精细碰撞再手调。
+
+**物理体会把 Persona 里的角色抬高 4~6 cm（不是网格问题）**：`create_physics_asset` 的胶囊体
+比真实鞋底低，`SkeletalMeshComponent` 的 bounds 变成「网格 ∪ 物理体」，而 Persona/预览是
+**按组件 bounds 的底边贴地**摆网格的，于是整具角色被抬起一个物理体膨出量。判据与量级：
+
+| 角色 | 纯网格 z_min | 带物理体组件 z_min | Persona 抬起量 | Persona 显示的 Approx Size |
+|---|---|---|---|---|
+| Nero | -0.08 cm | -4.50 cm | **4.50 cm** | 136x70x205 |
+| Dante | +0.94 cm | -4.71 cm | **4.71 cm** | 108x84x204 |
+| Vergil | +0.35 cm | -5.92 cm | **5.92 cm** | **119x104x210** |
+
+判据：Persona 右上角 `Approx Size` 的 Z 若等于「纯网格高 + 物理体膨出」而不是网格高，
+就是这个问题（Vergil 实测 210.1 vs 网格 198.5）。想看贴地就把 SKM 的 `physics_asset`
+临时置空再量；正式修法是收紧 PHYS_* 里脚/鞋相关胶囊体，或按 body 关掉
+`bConsiderForBounds`（UE 5.9 的 Python **读不到** `PhysicsAsset` 的 body 列表，
+这步只能走 Physics Asset 编辑器或 C++）。
+
+**不要用「正交视图里看着浮空」判断网格是否贴地**：先量 `get_bounds()` 的 z_min，再查物理体。
+
+### 部分 clip 的 root 被写成「骨盆静止高度」（1665 段里约 88 段，5.3%）
+
+症状：该 clip 一放，角色整体沉到地下 ~107/111 cm（A 类），或整具骨架塌缩成一个点（B 类）。
+根因在 `retarget_char.py` 写 root 的那段：
+
+```python
+shift = harm.pose.bones["Hip"].matrix.translation - hrest.translation   # ← 坐标系不一致时整条 rest 向量落进 shift
+rb.matrix = Matrix.Translation(tgt_rest["root"].translation + shift) @ ...
+```
+
+而坐标系修正 `R_FIX` 是用 **rest 姿态点集做 SVD** 估出来的（`world frame fix: X deg`）。源 clip 的
+rest 是 Z-up、动画曲线却是 Y-up 时，rest 本身两边一致 → SVD 判 **0.00 度** → 不修正 →
+`shift` 吸收整个骨盆静止向量。烘焙日志的指纹：
+
+```
+world frame fix: 0.00 deg
+  rest poses already share a world frame; no correction applied
+DEBUG hip rest=[0.0, 0.0, 1.1113] pose=[0.0, -1.1113, 0.0] shift=[0.0, -1.1113, -1.1113]
+```
+
+（`shift` 的 Y 和 Z **同时**等于 `-骨盆静止高度` 就是这个 bug；Nero 1.068、Vergil 1.1113。）
+
+全量判据只能从**源 FBX 的曲线值**或**引擎姿态采样**得出，两者结论一致：
+
+```python
+# 单段采样（endpoint 会返回退化值，采样点避开 0 和 sequence_length）
+opts = unreal.AnimPoseEvaluationOptions()   # RAW/COMPRESSED/SOURCE 三种结果一致，可任选
+pose = unreal.AnimPoseExtensions.get_anim_pose_at_time(anim, dur * 0.4, opts)
+sole = min(pose.get_bone_pose(b, unreal.AnimPoseSpaces.WORLD).translation.z
+           for b in ('foot_l', 'foot_r', 'ball_l', 'ball_r'))   # 参考位姿 foot≈11.7
+```
+
+清单产物：`Saved/dmc_anim_ground_report.md`（按 A/B/C/D 分类，逐条列出）+
+`Saved/anim_ground_audit2.json`（原始采样）。修法方向：让 `shift` 与 `hrest` 处在同一坐标系
+（按 pose 读数的分量互换判定 Y-up，或在 R_FIX 判定里加入「动画曲线坐标系」这一路），
+然后只重烤命中的 ~88 段，不必全量重来。
 
 ### 少数动作会让 retarget 真死循环（必须靠超时保护，别重烤）
 

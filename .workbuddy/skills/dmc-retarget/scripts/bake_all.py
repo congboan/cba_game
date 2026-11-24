@@ -94,6 +94,10 @@ def main() -> int:
     # 旧格式（不传此开关）在 UE 里是 root scale=100，导入端要用 DMC_IMPORT_SCALE=100。
     # 两种格式的 FBX 不能混用，重烤与重导必须成对选择。
     parser.add_argument("--export-cm", action="store_true")
+    # 已知会让 retarget_char.py 死循环的文件（重烤可稳定复现），直接跳过而不是
+    # 每个白等一次 --file-timeout。实测名单：pl0100_basic_004、pl0100_special_021、
+    # pl0000_gt_jabara_013。逗号分隔，只写文件名。
+    parser.add_argument("--skip", default="")
     args = parser.parse_args()
 
     jobs = discover(args.glb_root, args.prefix)
@@ -116,8 +120,12 @@ def main() -> int:
     done = 0
     skipped = 0
     failed: list[str] = []
+    skip_set = set(s.strip() for s in getattr(args, "skip", "").split(",") if s.strip())
     pending = []
     for job in jobs:
+        if job["fbx"] in skip_set:
+            skipped += 1
+            continue
         target = os.path.join(args.out, job["fbx"])
         job["target"] = target
         if os.path.isfile(target) and os.path.getsize(target) > 0:
