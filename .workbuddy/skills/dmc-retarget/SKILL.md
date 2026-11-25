@@ -97,6 +97,7 @@ exec(compile(open(p, encoding='utf-8').read(), p, 'exec'))
 | IK 链数 | **30** | 重载后再读才可信 |
 | 材质 `grid_left` | **0**（Nero 允许 1：`m_handR` 槽历史为空） | 说明漏绑 |
 | 动画 sole 采样 | 每段 6 帧内 `min(foot/ball)` 都 **≥ -5 cm** | 见「部分 clip 的 root 被写成骨盆静止高度」；A/B/D 类命中即不合格 |
+| 动画 sole 采样（**已知误报，先排除再判**） | 排除后应为 0 段 | ①**部分体 clip**（名含 `_diff`/`_U-Body`/`_Arm-Only`/`_NormalShot`/`_add`）下半身无动画，root 恒定沉一个骨盆高度，天生如此；②**带根运动 clip**（root 竖直 span > 100 cm，最高 15.6 m，如 `Damage_Away_*_Fly`、`Trickstar_Mustang_Air`、`Emperor_Bike-Stinger_Jump_*`）是源动画合法的击飞/坠落位移，见下节 |
 | Persona `Approx Size` 的 Z | 等于**纯网格高**（Nero 194.3 / Dante 194.4 / Vergil 198.5） | 多出 4~6 cm = 物理体胶囊体撑大组件 bounds，Persona 会抬角色 |
 
 **四条硬约束，违反任何一条都会白跑几小时**：
@@ -969,6 +970,24 @@ pelvis=111.13、foot=11.71、head=176.47，与正常 clip 差 <3 cm）。
 **副作用**：`frame range 0 0` 的单帧 clip（如 `pl0000_br_012`、`pl0000_strafe_023`）
 重烤后 FBX 里没有 action，导入报 `FAIL_NO_ASSET` —— 这类源动作本身没有可烘的帧，
 与修法无关，留旧资产即可。
+
+**修复后的残留（2026-11-25 定案：保留原样，不再改）**：整段下沉 116 → 44 段，
+其中 **33 段是源动画的合法根运动**，20 段是部分体 clip 的天生姿态，都不算缺陷。
+
+「坠落/飞行族」的实证（`pl0800_damage_motion005` 源 GLB，直接读 `pose.bones[].matrix`）：
+
+| 帧 | 0 | 6 | 16 |
+|---|---|---|---|
+| `Hip` Z | +0.20 m | −2.50 m | −6.80 m |
+| `root` Z | 0.00 | −2.70 m | **−7.00 m** |
+
+root 是一条直线斜坡，整具骨架骑着走 —— 烘焙只是如实复现。同族里 `Damage_Away_S_Fly`
+的 sole 在三套角色上都是 **−1312.5 cm**（同一份动作复用），可用来识别这类 clip。
+
+**处置（用户 2026-11-25 决定）**：不动这些源数据；需要时在编辑器里对这些 AnimSequence
+关掉 Root Motion（`bEnableRootMotion = false`，它们当前就是 false），
+或按 Montage 播放策略处理。**不要**为了「让 sole ≥ -5」去抹平它们的 root 竖直曲线 ——
+那会把击飞位移一起删掉。
 
 ### 少数动作会让 retarget 真死循环（必须靠超时保护，别重烤）
 
