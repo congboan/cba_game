@@ -989,6 +989,66 @@ root 是一条直线斜坡，整具骨架骑着走 —— 烘焙只是如实复�
 或按 Montage 播放策略处理。**不要**为了「让 sole ≥ -5」去抹平它们的 root 竖直曲线 ——
 那会把击飞位移一起删掉。
 
+### 批量重定向：`use_source_path=True` 会**原地覆盖源资产**（2026-11-25 实测，险酿大祸）
+
+`unreal.IKRetargetBatchOperation.run_batch_retarget(inputs)` 的
+`IKRetargetBatchOperationInputs.use_source_path` **不是**「在 target_path 下重建源的子目录结构」，
+而是「**直接用源资产自己的路径当输出路径**」——即原地覆盖。实测：拿 2 个 Vergil 资产试探该参数，
+`/DMC_V_Assets/Mannequin/Vergil/Animations/{Basic,Move}/AS_Vergil_*_001` 当场被改写成
+绑 `SK_UEFN_Mannequin` 的重定向结果，原 DMC 骨架版本丢失。
+
+恢复办法（已验证）：
+1. `EditorAssetLibrary.delete_asset(p)` 删掉被污染的资产 —— **不能**直接重导，`import_anim.py`
+   有骨架校验，会返回 `FAIL_SKELETON`（它拒绝把异骨架资产覆盖回去）；
+2. 清掉 `Saved/imported_v3_<tag>.txt` 里对应行或换 tag；
+3. 用 `import_anim.py`（`ONLY_FILES=[<该 FBX>]`、`DMC_IMPORT_SCALE=1`）从 `baked_cm_<role>` 重导。
+   恢复后 `skeleton` 应回到 `SK_<Role>_Mannequin`。
+
+**正确做法：`use_source_path=False`（默认），并按源子目录分组，逐组传不同的 `target_path`。**
+例：源在 `.../Vergil/Animations/Basic` → `target_path='/DMC_V_Assets/Retargeted/Vergil/Animations/Basic'`，
+这样既保留目录结构又不会碰源。
+
+### 全量重定向到 UEFN 骨架（2026-11-25 实跑，1665/1665 通过）
+
+前置：三套 `RTG_<Role>ToUEFN`（源 `IK_<Role>_Mannequin` → 目标 `IK_UEFN_Mannequin`）。
+目标骨架是 `/Game/Characters/UEFN_Mannequin/Meshes/SK_UEFN_Mannequin`（**注意不在 `Rigs/` 下**），
+93 骨 = 源 91 骨 + `VB hand_l/r_prop_01`，源是目标的真子集。
+
+**op 栈必须逐项核对**（`get_op_controller(int)` 取控制器，注意入参是 **int 索引**，不是 op 名）：
+
+| op | 应该是什么 | 取/设的方法 |
+|---|---|---|
+| Pelvis Motion | source/target 都是 `pelvis` | `get_source_pelvis_bone()` / `get_target_pelvis_bone()` |
+| Root Motion | source_root / target_root 都是 `root`，target_pelvis=`pelvis` | `get_source_root_bone()` / `get_target_root_bone()` |
+| FK Chains / Run IK Rig | `ik_rig_asset` = `IK_UEFN_Mannequin` | `get_settings()` |
+| Remap Curves | `copy_all_source_curves=True` | `get_settings()` |
+
+**换过 source rig 的 retargeter 必须 `run_op_initial_setup(i)` 重跑**，否则 op 内的骨名还是旧骨架的
+（实测 Dante 原指 `IK_Dante`，换 rig 后 Root Motion 的 source root 仍是 `Hip` →
+`validate_retargeter` 报 `could not find source root bone Hip` / `ops_that_cannot_run=(Pelvis Motion, Root Motion)`）。
+重跑后自愈为 `root`→`root`。
+
+唯一的合法告警：`Root chain too short`（`root`→`root` 链长度为 0，不参与求解）。
+
+**实测结果（2026-11-25）**：
+
+| 项 | 数值 |
+|---|---|
+| 批量产物 | 1665/1665（Nero 568 / Dante 764 / Vergil 333），**0 失败**，1357 MB |
+| 落点 | `/DMC_V_Assets/Retargeted/<Role>/Animations/<源子目录>/`（保留 Basic/Move/Damage… 结构） |
+| 时长 | 与源**完全一致**（最大偏差 0.00000 s） |
+| `head−pelvis` 三维距离比 | 0.817 ~ 0.917（中位 0.889） |
+| root 竖向跨度比 | 0.832 ~ 0.873（中位 0.839） |
+
+比值恒定在 0.84 左右**不是 bug**：目标骨架高 165.57 cm，源 mannequin 194.4/198.5 cm，
+retarget 按目标骨长重构姿态。判定阈值就按 0.80~0.95 设，别用 1.0。
+
+**执行节奏**：每批 ≤120 条、每次 MCP 调用 ≤8 批（约 150~300 条，1 分钟级）；
+按源子目录分组逐组传 `target_path`，用「目标路径是否已存在」做断点续跑。
+**开工前关掉 Auto Save**：1000+ 段新资产会触发一次 autosave 风暴（逐段写
+`/Temp/Autosaves/...` + 渲染缩略图），期间 MCP 一律返回
+`the Unreal Editor is running a slow task`，最后几十段会被堵住十几分钟。
+
 ### 少数动作会让 retarget 真死循环（必须靠超时保护，别重烤）
 
 `retarget_char.py` 对个别动作会卡在烘焙循环里**永不返回**：日志停在
