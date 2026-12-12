@@ -18,3 +18,8 @@ __pycache__/
 ## Build
 *.sln
 *.slnx
+
+## Content —— 资产改由 Perforce 管理（对应规则见 .p4ignore）
+Content/
+Plugins/*/Content/
+Plugins/GameFeatures/*/Content/
