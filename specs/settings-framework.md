@@ -1,11 +1,6 @@
 ---
-dev_mode: "MVVM rewrite of GameSettings as generic plugin"
-required_skills: [agent-parallel-work]
-tool_providers: []
-required_tool_capabilities: []
 status: confirmed
 created: "2026-08-06"
-constraints: []
 ---
 
 # SettingsFramework 设置系统（MVVM 重构 GameSettings）

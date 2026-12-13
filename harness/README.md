@@ -5,6 +5,13 @@
 
 > **规范状态**：本文件是治理模型、宿主归属、生命周期和扩展方式的唯一正式定义。
 > 治理模型版本：`dynamic-hosted-constraints/v2`。
+>
+> **附录索引**（机制细节，按需查阅，不是每次任务必读）：
+> [`reference/protocol.md`](./reference/protocol.md) PreToolUse envelope、adapter、三档匹配、
+> unresolved 诊断、`DeferExecuteTool`、`retry_pending`、时间预算；
+> [`reference/pipeline.md`](./reference/pipeline.md) 证据产生规则、normalizer、`run_readonly.py`；
+> [`reference/constraint-schema.md`](./reference/constraint-schema.md) 约束字段与 evaluator 速查；
+> [`reference/script-gate.md`](./reference/script-gate.md) skill 自有脚本门禁协议。
 
 ## 治理认知契约
 
@@ -76,7 +83,12 @@
 
 ```
 harness/                     ← 机制（跨项目复用，零项目数据）
-├── README.md            ← 本文件（元原则 + 扩展方法）
+├── README.md            ← 本文件（模型、契约、裁决语义 + 附录索引）
+├── reference/           ← 机制细节附录（按需查阅，不是每次任务必读）
+│   ├── protocol.md      ← PreToolUse envelope、adapter、三档匹配、unresolved 诊断
+│   ├── pipeline.md      ← 证据产生规则、normalizer、run_readonly
+│   ├── constraint-schema.md ← 约束字段 + evaluator 速查
+│   └── script-gate.md   ← skill 自有脚本门禁协议
 ├── decisions.md         ← 治理层决策记录（只记 harness 底座决策，不记项目技术选型）
 ├── state/harness_state.json ← 运行时状态（stage / active_spec / active_skills，动态读写）
 ├── templates/spec.md    ← 需求 spec 模板（可带 constraints）
@@ -320,72 +332,29 @@ capability 的写语义请求才能通过该约束。
 `PreToolUse` 调用，并恰好一次路由到 `scope_guard.py --hook-stdin`。matcher 只建立静态覆盖，不判断
 allow/deny，也不枚举未来工具。
 
-所有工具先进入通用 envelope：
+信任边界的三条不变量（字段表与判定细节见 [`reference/protocol.md`](./reference/protocol.md)）：
 
-- payload 根节点是对象，`hook_event_name` 必须是 `PreToolUse`；
-- `tool_name` 必须是非空字符串；新的合法工具名本身不是协议错误；
-- `tool_input` 必须是对象；
-- 顶层 `cwd` 可省略；一旦提供就必须是非空绝对路径；
-- JSON、根节点、事件、工具名或 `tool_input` 结构损坏时，返回 `hook_protocol.invalid`、
-  `HARNESS_TASK_ABORT` 与完整报告，终止任务交给人处理。
+1. **公共 envelope 先于工具语义**：根节点、`hook_event_name`、`tool_name`、`tool_input` 结构损坏
+   一律 `hook_protocol.invalid` + `HARNESS_TASK_ABORT`，不尝试局部修复。
+2. **合法的陌生工具名不是协议错误**：未知工具的语义只能来自当前有效 `tool_providers` 或已验证
+   专用 adapter；都不命中时把语义事件标为 unresolved，不按名称或字段相似度猜测。
+3. **unresolved 不等于默认拒绝**：只有当它可能绕过当前有效 deny 时才拒绝本次调用；无相关 deny 时
+   必须 abstain，把权限交回 WorkBuddy 原生系统。
 
-已验证的 WorkBuddy 文件/命令工具继续使用严格专用 adapter：
-
-| 工具类别 | `tool_name` | 必需输入 |
-|---|---|---|
-| 写文件 | `Write` / `write_to_file` | `file_path` / `filePath` + `content` |
-| 编辑文件 | `Edit` / `replace_in_file` | `file_path` / `filePath` + `new_string` / `newString` / `content` |
-| 删除文件 | `delete_files` | `target_file` / `file_path` / `filePath` |
-| 命令 | `Bash` / `execute_command` / `PowerShell` | `tool_input.command` + 顶层绝对 `cwd` |
-
-专用 adapter 的必需字段必须存在、类型正确且别名值不冲突；相对文件路径需要绝对 `cwd`；空文件内容
-合法，但“缺少内容字段”不是空内容。未知或尚未建模的工具仍保留原始 `tool_input`，再由当前有效动态
-provider 显式解释；没有 provider 时标记相关语义副作用 unresolved，不按字段名猜测。无相关有效 deny
-时 harness abstain；可能绕过当前有效 deny 时只拒绝本次调用。`ToolSearch` 等明确不产生当前 evaluator
-所关心副作用的查询/发现工具仍产生 `pre_tool`，但不因此获得授权。
-
-`DeferExecuteTool`、`MultiEdit`、`NotebookEdit` 等未取得真实 payload 的工具不在机制中猜测字段。
-它们可以被通配 hook 捕获，但在明确 provider 或专用 adapter 落地前，其潜在相关副作用保持 unresolved。
-unresolved event 不会推翻已经精确证明的无范围 `require_tool_capability`：provider 已提供所需
-capability，且约束没有 `path_pattern` / `operation` 时，该约束不再作为 unresolved blocker；带范围
-条件时因实际路径/操作仍可能未知，继续保守阻断。
-
-PreToolUse 与 Stop gate 使用两级时间预算：WorkBuddy 外层 timeout 为 60 秒，scope_guard 内部所有当前
-有效 evaluator 共享 45 秒求值预算，并预留 15 秒生成结构化 deny/abort 报告。内部预算耗尽返回
-`HARNESS_TASK_ABORT`：发生在具体 evaluator 内时附 `evaluator_report`，发生在上下文加载或调度阶段时
-附 `time_budget_report`；不得等外层强制杀死后猜测客户端会放行还是拒绝。单个 `script` 默认最多
-10 秒，可声明 1..30 秒，但仍受剩余共享预算约束；超时属于 evaluator 失效并终止任务。
+协议 envelope、专用 adapter 表、三档语义匹配、unresolved 诊断格式、`DeferExecuteTool` 还原、
+`retry_pending` 记账与两级时间预算，全部见 [`reference/protocol.md`](./reference/protocol.md)。
+裁决结果本身见下节「四种结果」。
 
 ## 统一门禁流水线
 
-`.codebuddy/settings.json` 只提供一个通配静态入口；后续职责全部属于 harness：
+`.codebuddy/settings.json` 只提供一个通配静态入口；后续职责全部属于 harness：解析 envelope →
+按当前任务生命周期加载 provider/capability（匹配必须唯一）→ `operation_normalizer.py` 产生
+evaluator 所需的语义证据 → 只让 effective deny 参与裁决 → 精确证据优先求值，再判断 unresolved
+是否可能绕过当前有效 deny。
 
-1. `scope_guard.py` 解析通用 WorkBuddy envelope；协议损坏直接终止任务，合法新工具名继续。
-2. 按当前任务生命周期加载 root/workflow/spec 的 provider 与 capability requirement；匹配必须唯一。
-3. `operation_normalizer.py` 只产生当前 evaluator 需要的证据：
-   - 文件写/编辑/删除产生 `pre_write`；
-   - 所有命令产生原始 `pre_command`；
-   - 可静态识别的文件变更补充 `pre_write` 路径、`path_scope: exact|tree`、内容与操作类型；
-   - 结构化删除命中当前普通目录，或 shell 明确使用递归删除时，normalizer 将目标标记为精确
-     `tree`；scope_guard 在共享求值预算内、不跟随 symlink/junction 地展开当前后代，并把每个后代作为
-     `operation: delete` 的精确 `pre_write` 复用现有 evaluator。后代遍历无法完成时保留 unresolved
-     `pre_write`，不把目录路径本身误当成已经证明全部副作用；
-   - `git commit` 补充 `pre_commit`；
-   - `git add / rm / restore` 等写类子命令解析静态可证明的路径参数为精确 `pre_write`
-     （`operation: write` + `path_scope: exact`），复用现有 evaluator 保护；无法静态证明的
-     参数/选项/仓库外路径保持 unresolved `pre_write`。`git -C <绝对路径>` 解析为仓库根后
-     走同一套归一化。只读子命令（`status / diff / log / ls-files / rev-parse / show`）只产生
-     `pre_command`；远端/分支类（`pull / push / fetch / branch / remote / init / stash`）同样
-     不产生 `pre_write`；无法证明目标集合的子命令（`checkout / switch / merge / rebase / reset /
-     clean / mv / tag`）保留 unresolved `pre_write`；
-   - 每个工具调用都产生 `pre_tool` 并携带 provider capabilities；
-   - 无法可信确定的潜在副作用记录为 unresolved event。
-4. scope_guard 只让当前任务的 effective root/workflow/spec deny 参与裁决。`script` 只在其
-   root/workflow skill effective 且所有权校验通过时执行。工具类型本身不授予也不撤销权限；相同约束
-   不按 File/Bash/PowerShell 重复声明。
-5. 先求值已有精确证据，使具体约束原因优先；再判断 unresolved event 是否可能绕过当前有效 deny。
-   `state_field`、`build_freshness` 这类只依赖治理状态的 evaluator 会先精确求值；状态已满足时不作为
-   unresolved blocker，状态未满足时仍阻断当前调用。
+**证据产生规则**（文件/命令/`git` 子命令分别产生什么事件、递归删除如何展开后代、为什么
+`python script.py` 默认 unresolved、`run_readonly.py` 的 audit hook 拦哪些副作用）见
+[`reference/pipeline.md`](./reference/pipeline.md)。本节只保留裁决语义。
 
 normalizer 不是“所有 AI 行为”的穷举分类器，也不是命令白名单。它只为现有 evaluator 提取必要证据；
 只读命令、受控 wrapper 等识别结果表示“本次未发现这些 evaluator 所关心的副作用”，不构成授权。
@@ -452,8 +421,17 @@ root/workflow skill 脚本中。junction 的物理目录保护同时覆盖脚本
 `pre_write`，因此初始化仍需用户批准；目标已存在时初始化器自身拒绝覆盖，不产生虚假的维护授权。
 无法解析写入范围的工具会同时把策略面列为 unresolved blocker，只拒绝当前调用。
 
-“未激活 spec 是普通草稿”只描述是否需要策略面逐次 ask；它仍可能命中当前 effective 宿主声明的
-`require_active_skill`、路径或其他约束。active spec 则在这些约束之外继续逐次 ask。
+“未激活 spec 是普通草稿”只描述是否需要策略面逐次 ask；它仍可能命中其他 effective 宿主声明的
+路径或约束。active spec 则在这些策略面之外继续逐次 ask。
+
+`require_active_skill` 不得覆盖 task selector 的来源与维护通道（2026-10-28 ADR）：`specs/**`
+与 `harness/state/harness_state.json` 被覆盖时，`validate_constraints` 分别产生
+`constraint.authoring_selector_self_lock` 与 `constraint.authoring_selector_channel_blocked`。
+spec 是 `active_spec → required_skills` 的唯一来源，state 是它唯一的维护入口；任一处被纳入
+authoring 前置条件，都会闭合成「要激活才能写、要写才能激活」的自举死锁，实际只剩下手改 state
+这一条后门。spec 的闸门固定为「草稿 abstain + active spec 逐次 ask」，由本策略面独立承担；
+state 同理，覆盖它的 `path_patterns` 必须同时把它列入 `exempt_patterns`，豁免语义是
+「归另一个平面管」，不是「无人管」。
 
 ### 任务上下文损坏后的受限恢复
 
@@ -480,10 +458,30 @@ Hook stdin 已不是合法 JSON、scope_guard 本身无法启动，或诊断无�
 
 ### 编译新鲜度门禁
 
-`build_editor.py` 由主 agent 显式触发（`PostToolUse` 自动编译已于 2026-09-10 移除）；它只产生
-证明，不是门禁的正确性来源。`build_editor.py` 在 UBT 编译前后分别
-计算 UE 编译输入内容指纹；两次一致且编译成功时，才把 `success:true` 与
-`source_fingerprint` 写入 `Saved/harness_last_build.json`。编译过程中源码变化会使本次结果失效。
+编译证明与编译执行已经解耦，两种入口写同一份状态：
+
+| 入口 | 作用 | 自带执行 | `origin` |
+|---|---|---|---|
+| `build_editor.py` | 跑 UBT 并直接记录证明 | 是 | `ubt` |
+| `record_build_proof.py begin/end` | 只记录证明，编译由调用方在中间完成（如 Rider `build_solution_start`） | 否 | 由 `--origin` 指定 |
+
+格式与判定规则统一来自 `harness/scripts/build_proof.py`，不各写一套。`build_editor.py` 由主 agent
+显式触发（`PostToolUse` 自动编译已于 2026-09-10 移除）；它只产生证明，不是门禁的正确性来源。
+
+`build_proof.end()` 的三条不变量，全部成立才写 `success:true` 与 `source_fingerprint`：
+
+1. `exit_code == 0`；
+2. 编译前后指纹一致——否则这次编译编的不是当前源码，结果不能用来证明当前状态；
+3. `scope == "full"`。
+
+`scope: partial`（单模块、单文件、Hot Reload / Live Coding）只记录状态，**不写 success**：
+Live Coding 仅 patch 变化的 `.cpp`，不跑 UHT、不重链模块，头文件里的 `UPROPERTY` / `UCLASS`
+改动它证明不了。2026-11-11 裁定不把 Hot Reload 作为编译证明来源。
+
+**已知限制**：`record_build_proof.py` 把证明与执行拆开后，`--exit-code` 是调用方断言，机制无法
+独立验证"确实编译过"。它与 `build_editor.py`（自己执行、读真实退出码）不属同一信任级别。要更强
+证据就用 `build_editor.py`；用 `record_build_proof.py` 时应在会话里保留编译日志或
+`build_solution_state` 的 `sessionId` 以便事后追溯。
 
 编译执行采用独立的时间预算：`build_editor.py` 的整个
 生命周期共享 1800 秒预算，预留 60 秒用于清理、状态和报告。执行器启动时先用原子替换写入
@@ -507,37 +505,17 @@ Harness 中硬编码，随 root/workflow/spec 宿主的激活生命周期生灭�
 
 ## 统一约束 schema
 
-```yaml
-- id:        <稳定唯一标识> # 用于来源追踪、重复检测和测试
-  evaluator: <封闭枚举>     # 求值器类型（机制里有对应函数）
-  when:      <封闭枚举>     # pre_tool | pre_write | pre_command | pre_commit | stop
-  data:      {...}          # 该 evaluator 的输入结构（开放填值，结构固定）
-  action:    deny|warn      # 默认 deny
-  reason:    "<拦截提示>"    # 自由文本，无逻辑
-```
+约束实例的字段结构与 evaluator 速查见 [`reference/constraint-schema.md`](./reference/constraint-schema.md)。
+本节只留两条必须记住的边界：
 
-`when` 描述 evaluator 需要哪类语义证据，不等同于某个客户端工具名。比如 `pre_write` 既可来自
-WorkBuddy 文件工具，也可来自 PowerShell/Bash 的可识别文件操作。
+- **`id` 是稳定唯一标识**（来源追踪、重复检测、测试都靠它），`evaluator` 与 `when` 是封闭枚举，
+  `data` 结构固定但值开放，`reason` 是自由文本、不参与逻辑。
+- **`when` 描述 evaluator 需要哪类语义证据，不等同于某个客户端工具名**。`pre_write` 既可来自
+  WorkBuddy 文件工具，也可来自 PowerShell/Bash 的可识别文件操作。
 
-当前 evaluator 枚举由 7 个内置声明式原子求值器和 1 个受控脚本求值器组成：`path_glob`（路径命中）、
-`command_write`（命令文本中的项目写入特征）、`state_field`（状态文件字段）、`path_writable_stage`
-（阶段写权限）、`require_tool_capability`（工具能力路由）、`require_active_skill`（任务 workflow
-前置条件）、`build_freshness`（成功编译源码新鲜度）和 `script`（skill 自有复杂门禁）。
-
-### evaluator 速查（data 字段 + 语义）
-
-| evaluator | data 字段 | 含义 / 命中条件 |
-|---|---|---|
-| `path_glob` | `{pattern, invert?, exempt_patterns?}` | 目标文件路径命中 `pattern` glob 即命中；命中任一 `exempt_patterns` 则豁免；`invert:true` 则"不命中才算违规"（用于"只许改某范围"） |
-| `command_write` | `{asset_patterns, write_hints, read_hints}` | `pre_command` 原始命令同时命中任一 `asset_patterns` 与任一 `write_hints` 时命中；三个字段都由当前 constraint 自有，`read_hints` 明确列出已知纯读特征但不覆盖同一命令中已出现的写特征。它不是 Harness 授权白名单 |
-| `state_field` | `{file, field, equals, missing_equals?}` | 读取 `file`（严格的仓库内相对 JSON 状态路径），其 `field` 字段值等于 `equals` 即命中；只有文件确实不存在时才使用 `missing_equals`（不指定则缺文件放行）。文件存在但不可读、JSON/根结构损坏或字段缺失均属于 evaluator 失效并终止任务 |
-| `build_freshness` | `{file}` | `file` 中没有对应当前 UE 编译输入指纹的成功编译结果即命中；用于 stop/pre_commit |
-| `path_writable_stage` | `{stages, code:{exts, areas}}` | 当前 stage（只读 `state/harness_state.json`）在本 constraint 的 `stages` 中 `writable:false`，且目标命中本 constraint 的 `code.exts` 与 `code.areas` 时命中；当前 stage 未声明或数据损坏时终止任务 |
-| `require_tool_capability` | `{capability, path_pattern?, operation?}` | 在该 `when` 的适用请求上，当前唯一 provider 未提供 `capability` 即命中；可按路径/操作缩小范围 |
-| `require_active_skill` | `{skill, path_patterns, exempt_patterns?}` | `skill` 必须是可发现且非 root 的 workflow；目标命中任一 `path_patterns` 且未命中例外时，外部 task selector 未激活它即命中；只检查选择结果，不激活 skill |
-| `script` | `{script, timeout?}` | 执行所属 root/workflow skill 物理目录内的相对 `.py` 门禁；stdin 接收 ctx JSON，exit 0=未命中、1=命中、其他=任务终止；默认 10 秒，允许 1..30 秒且受共享预算限制 |
-
-> 填 `data` 时严格按上表字段，不多不少；字段语义与判定逻辑见 `scripts/scope_guard.py` 对应 `EVALUATORS` 函数。旧实例缺少 `id` 时仍兼容，但 context 会给出诊断。
+evaluator 枚举（7 个声明式原子 + 1 个受控脚本）、每个 evaluator 的 `data` 字段与命中条件、
+以及 `require_active_skill` 的 2026-10-28 ADR 限制，全在
+[`reference/constraint-schema.md`](./reference/constraint-schema.md)。
 
 ## 如何扩展（统一添加方式）
 
@@ -590,32 +568,15 @@ python harness/scripts/scope_guard.py --explain
 
 ## skill-owned script 门禁协议
 
-`script` 是受信治理扩展，不是普通命令执行器：
+`script` 是受信治理扩展，不是普通命令执行器。完整协议（路径约束、`-I -B` 与工作目录、exit 码语义、
+stdin 稳定字段清单、缺失脚本的受限修复目标）见 [`reference/script-gate.md`](./reference/script-gate.md)。
+
+必须记住的三条：
 
 - 只允许 root/workflow skill 声明；spec 需要复杂门禁时通过 `required_skills` 引用 workflow skill。
-- `data.script` 必须是相对所属 skill 物理目录的 `.py` 路径，不得包含空段、`.`、`..`、盘符或绝对路径。
-- junction-backed skill 按 `SKILL.md` 的真实物理目录解析，脚本 realpath 必须仍在该目录内。
-- schema 不提供 `args` 或 `cwd`；Harness 使用当前 Python 的 `-I -B` 和所属 skill 目录作为工作目录。
-- 脚本从 stdin 读取一次 JSON；exit 0 表示未命中，exit 1 表示命中，其他退出码、缺失、超时或启动失败
-  均返回 `HARNESS_TASK_ABORT` 并交给人。静态发现阶段确认脚本缺失时，task-context 报告可把声明
-  `SKILL.md` 与可安全计算出的缺失脚本列为受限修复目标；这不把脚本路径固化进 Harness。
-- 脚本是治理策略面的一部分；修改 root/workflow skill 树或 junction 的物理 skill 目录时逐次 ask。
-
-```yaml
-- id: workflow.example.check
-  evaluator: script
-  when: pre_write
-  data:
-    script: "checks/check_example.py"
-    timeout: 10
-  action: deny
-  reason: "命中工作流门禁"
-```
-
-stdin JSON 的稳定字段为：`path`、`content`、`command`、`operation`、`source_tool`、
-`tool_capabilities`、`tool_provider_ids`、`confidence`、`event`。脚本不得依赖 Harness 私有字段。
-命中时可在 stdout 输出具体原因；约束实例显式 `reason` 仍优先。若 normalizer 无法可信提取脚本所需
-事件证据，脚本不会在未知数据上猜测，而是沿用统一 unresolved 语义拒绝当前调用。
+- exit 0=未命中、1=命中、**其他退出码/缺失/超时/启动失败一律 `HARNESS_TASK_ABORT`**——脚本故障
+  不得降级成放行。
+- 脚本属于治理策略面：修改 root/workflow skill 树或 junction 的物理目录时逐次 ask。
 
 ## 质量门禁分层
 

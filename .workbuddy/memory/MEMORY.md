@@ -1,5 +1,14 @@
 # 项目长期约定
 
+## 编辑器启停纪律（2026-12-06 用户明确要求）
+
+- **改完 C++ 必须先停编辑器、再启动**，两步都走 Rider 的 run configuration。
+  直接在旧实例仍运行时再 run，会启动**第二个编辑器实例**（两个编辑器同时打开同一项目）。
+- **热重载（Live Coding）完全禁止**。编译前必须让编辑器退出，走完整编译 + 重启。
+  Live Coding 的类重载会让组件/接口状态异常。
+- 判定是否误走热重载：编辑器日志出现 `HotReload took ...` 或 `Re-instancing ... after reload`
+  即说明路径错误，必须停掉重来。
+
 ## Git 提交惯例
 - Commit message 使用中文或中英双语，不用纯英文。
 
@@ -25,3 +34,73 @@
 - Agent spawn 真因=客户端 stdin 截断(column 430)→abort，非「无 adapter」；已补入
   no-modeled-effects，子 agent 调用实测受全局 PreToolUse 约束（2026-09-10 探针实证）
 - build_editor 成功态偶发误抛 exit6
+
+## DMC5 资产：骨架不可再生（2026-10-27 实证）
+
+- **Skeleton 一旦重导就可能漂移**：同一份 Nero FBX，Blender 读到 **660 骨**，
+  UE 只落 **647 骨**（差 13 根 = `__part0_root` 孤儿子树：Chest / 左右肩 / 肩甲）。
+  已核实这 647 根共有的骨的**父关系 0 处不同**，主形变链
+  `root→Hip→Waist→Stomach→Chest→Neck→Neck_Middle→Head` 完全忠实。
+- 因此：**三个 Skeleton 视为固定资产，永不再生成**。以后换网格只换 mesh，
+  导入时必须显式传 `skeleton=<现有骨架>`；重建骨架会让 1777 段动画断绑。
+- 重建 Materials 目录是安全的；重建 Skeleton **不安全**，两者不要混为一谈。
+- 唯一会造成骨集变化的是换源 FBX 或换导入管线参数（`offset_rotation`、
+  `CombineSkeletalMeshesBehavior` 等）。改这些参数前先想清楚骨架会不会跟着变。
+
+## ue-editor MCP 规模基线（2026-11-22 实测，替换 5.8 时期「只有 3 个工具」的记忆）
+- server `unreal-mcp` **5.9.0-0**：**70 个顶层工具** + **120 个 toolset / 1991 个工具**，合计 2061
+- 两层结构：顶层工具靠 `tools/list`（或 `ToolSearch` 按名），`list_toolsets` **只列 toolset**
+  → 「list_toolsets 里没有」不等于「MCP 没有」。检索不到时用 `tool_names` 取 schema 再真调一次
+- FBX 导入选路（2026-11-22 实测四路径，head 世界 Z 为准）：
+  **FbxFactory 动画专用路 = 正确解**：`FbxImportUI` + `mesh_type_to_import=FBXIT_ANIMATION`
+  + `import_mesh=False` + `import_animations=True` + `ui.skeleton=<现有骨架>`
+  + `anim_sequence_import_data.import_uniform_scale=100` → 只产 1 个 AnimSequence、
+  名字等于 `destination_name`、单位正确（169.33）、约 2 s/个
+  - `SkeletalMeshToolset.ImportFile`（Interchange，克隆项目管线栈）单位也对，但每个都多产一个
+    SkeletalMesh（`bImportOnlyAnimations` 硬编码 false），要删
+  - `ImportAnimationOnly` / Interchange 动画专用 / FbxFactory 不设 scale → 全部 1.69（**丢 ×100**）
+  - 烘焙产物是「米制数值 + 声明 UnitScaleFactor=1.0(cm)」，所以导入端必须补 ×100
+- 动作命名：`AS_Nero_` + 动作名去掉角色前缀（`pl0000_BR_Reload`→`AS_Nero_BR_Reload`）。
+  动作名靠 CLI `motnames <motlist>`（输出 `index|motNumber|name|frames|fps`），
+  `motionNNN` 就是 index；映射存在 `Saved/motion_names.json`
+- Python 里 Interchange 属性名**没有 `b_` 前缀**（`convert_scene_unit` / `import_uniform_scale`）；
+  `Content/Python/dmc_importer.py:120` 写的是 `b_convert_scene_unit`，一直静默 AttributeError
+- 证据：`EditorToolsetHelpers.cpp:361/402`、`SkeletalMeshToolset.cpp:39-56`；详见当日日志
+
+## 环境事实（2026-10-25 实证）
+- **裸 `python` 缺 PyYAML**（系统 3.13.1）。用它跑 `scope_guard.py --context` 会让全部 frontmatter
+  解析失败，假报 `root_skill.invalid` + 一批 `source.frontmatter_invalid`，退出码 2、15 个 error。
+  正确解释器：`C:/Users/congb/.workbuddy/binaries/python/envs/default/Scripts/python.exe`。
+  看到 root skill / spec 集体"frontmatter 缺失"时先查解释器，不要真去修治理源。
+- `.codebuddy/settings.json` 的 hook 命令写的是裸 `python`，由客户端用自己的 PATH 解析；
+  手动复现 hook 行为时必须显式指定上面那个解释器，否则结论会相反。
+
+## 引擎升级 / 重新生成项目（2026-12-12 实证）
+- **源码引擎重新注册会换 GUID**：同一 `E:\UnrealEngine`（5.9.0）历史上出现过
+  `{18279027-…}`、`{21868A7F-…}`、`{9A6F213A-4B58-062A-4D3D-C0A3E6110678}` 三个 GUID。
+  `.uproject` 的 `EngineAssociation` 不同步 → `resolve_engine.py` 报
+  `association_not_registered`，`build_editor.py` 直接找不到引擎。
+  当前真值只有一处：HKCU `Software\Epic Games\Unreal Engine\Builds`，
+  用 `harness/scripts/resolve_engine.py --list --json` 读，不要凭记忆填。
+- **build_editor.py / launch_editor.py 必须在沙箱外跑**（`dangerouslyDisableSandbox: true`）。
+  沙箱内 UBT 的原生执行器 spawn `cl.exe` 被拒（exit 5），表现成
+  `UBT Exit Code: 6` + 日志只有 `Compile [x64] X.cpp [NoUba]: Exited with error code 5`、
+  **没有任何 cl 诊断文本**。这不是代码错、也不是代理变量问题（剥 `https_proxy` 后仍失败）。
+  直接跑 `UnrealBuildTool.exe`（不传 `-NoUBA`）会走 UBA 内嵌执行从而成功，容易误判成
+  「build_editor 有 bug」。
+- `UBT -ProjectFiles` 后 `.sln` / `.slnx` 若 mtime 没变，是内容等价未重写，不代表生成失败。
+  5.9 把 game/editor target 的源文件合进同一个 `cba_game.vcxproj`，
+  `.sln` 里**不会**出现独立的 `cba_gameEditor` 项目；判据是
+  `grep cba_gameEditor Intermediate/ProjectFiles/cba_game.vcxproj` 有命中。
+- 5.9 移除了 `WidgetAnimationToolset`（只剩 `WidgetStaticAnalysisToolset`）；
+  `cba_gameEditor` 模块依赖 `ToolsetRegistry`，uproject 需显式声明该插件否则 UBT 警告。
+- 引擎升级后首次 `launch_editor` 会卡在 `Content/Python` venv 重建
+  （`Engine python 3.13.17 incompatible with venv 3.11.8`），表现为 300 s 超时 + 空 stdout 日志；
+  此时 `Saved/Logs/cba_game.log` 已跑到 MCP server 监听 8000，工程本身没问题。
+- **StructUtils 已在 CoreUObject 里**，不是插件：头文件在
+  `Engine/Source/Runtime/CoreUObject/Public/StructUtils/`；`Engine/Plugins/Experimental/StructUtils`
+  只剩两个空模块（`DeprecatedEngineVersion: 5.5`、`EnabledByDefault: false`、给 LiveLinkHub 用）。
+  项目侧正确写法：Build.cs 不写 `"StructUtils"` 模块依赖（有 CoreUObject 就够），
+  uplugin 不写 `StructUtils` 插件依赖；`#include "StructUtils/InstancedStruct.h"` 不用改。
+
+

@@ -5,8 +5,6 @@ status: confirmed
 created: 2026-10-28
 blast_radius:
   - harness/scripts/operation_normalizer.py
-required_skills:
-  - governance-authoring
 ---
 
 # 分批推送大体积二进制资产

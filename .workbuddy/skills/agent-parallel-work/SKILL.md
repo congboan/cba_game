@@ -1,11 +1,6 @@
 ---
 name: agent-parallel-work
 description: 多 agent 并行的切分原则、可并行判定、角色映射与批次纪律
-constraints:
-  - id: workflow.parallel.subagent-write-scope
-    evaluator: script
-    when: pre_write
-    data: {script: "checks/check_subagent_write_scope.py"}
 ---
 
 # Agent 并行工作

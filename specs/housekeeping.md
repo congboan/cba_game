@@ -1,26 +1,6 @@
 ---
-dev_mode: "housekeeping umbrella"
-required_skills: []
-tool_providers: []
-required_tool_capabilities: []
 status: confirmed
 created: "2026-08-13"
-constraints:
-  - id: spec.housekeeping.allowed-path
-    evaluator: path_glob
-    when: pre_write
-    data:
-      pattern: "**"
-      exempt_patterns:
-        - "Source/cba_game/**"
-        - "Config/**"
-        - "docs/**"
-        - "specs/**"
-        - "harness/state/**"
-        - ".workbuddy/skills/**"
-        - ".workbuddy/memory/**"
-    action: deny
-    reason: "housekeeping scope only"
 ---
 
 # housekeeping umbrella

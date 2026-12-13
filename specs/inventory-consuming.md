@@ -1,11 +1,6 @@
 ---
-dev_mode: "ConsumeStack API + OnStackCountChanged fragment event"
-required_skills: []
-tool_providers: []
-required_tool_capabilities: []
 status: done
 created: "2026-08-02"
-constraints: []
 ---
 
 # Inventory ConsumeStack 与 StackCount 变化事件

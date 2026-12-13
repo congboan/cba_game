@@ -1,24 +1,6 @@
 ---
-dev_mode: "GFTests 测试插件"
-required_skills: []
-tool_providers: []
-required_tool_capabilities: []
 status: confirmed
 created: "2026-08-10"
-constraints:
-  - id: spec.gftests.allowed-path
-    evaluator: path_glob
-    when: pre_write
-    data:
-      pattern: "Plugins/GameFeatures/GFTests/**"
-      invert: true
-      exempt_patterns:
-        - "harness/state/**"
-        - "specs/**"
-        - ".workbuddy/skills/**"
-        - ".workbuddy/memory/**"
-    action: deny
-    reason: "只允许改 GFTests 插件（治理 selector 路径豁免）"
 ---
 
 # GFTests 测试插件

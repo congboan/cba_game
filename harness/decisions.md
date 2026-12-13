@@ -6,6 +6,452 @@
 
 ---
 
+## 2026-11-22 · 入口唯一性类规则用 skill `script`，不用 `require_tool_capability`
+
+**背景**：要给 root skill 加「UE 编辑器操作只能经 `ue-editor` MCP」的约束。原子 evaluator
+里最接近的是 `require_tool_capability`，但它按 `ctx["tool_capabilities"]`（当前工具所属
+provider 的 capabilities）判断，`data` 只有 `path_pattern` / `operation` 两种缩小手段 ——
+两者在 `pre_tool` 上都取不到值：`rider-mcp` 的 effect 只声明 `pre_tool: partial`，没有
+`path_field` / `operation`，于是 `ctx.path` / `ctx.operation` 为空。不缩小范围就会命中
+**所有**工具调用（含 Read/Write/Bash），不可用。
+
+**决策**：按入口工具名判定的规则用 root skill 的 `script` evaluator，脚本读
+`ctx.source_tool`（`_script_public_context` 暴露的稳定字段）做前缀匹配。
+本次实现 `project.editor.operations-via-ue-mcp` → `checks/check_editor_tool_origin.py`。
+
+**代价**：`pre_tool` 没有 `path` 时，`script.path_patterns` 的前置过滤不生效，每次工具调用
+都会启动一个 `python -I -B` 子进程（数十毫秒）。1 个脚本可以接受；若这类规则继续增多，
+应先在 harness 加"按工具名前置过滤"的机制，而不是继续堆脚本。
+
+**未采用**：收窄 `rider-mcp` 的 `tool_glob`，让 `mcp__rider__ue_*` 落到"无 provider"。
+unresolved 只在"可能绕过某个 effective deny"时才拒绝当前调用，行为依赖其他约束是否命中，
+比直接 deny 更难预测。
+
+**边界**：`ue-editor` 自己的 `PythonScriptingTools` 同样是任意 Python。本规则统一的是入口
+归属，不是"只许调受控工具"。
+
+---
+
+## 2026-11-22 · `required_skills` 保持声明语义，不闭合成门禁（selector 漏加载的补位）
+
+**背景**：2026-11-22 事故。`harness_state.json` 的 `active_spec` 指向
+`specs/dmc-retarget-pipeline.md`，该 spec 的 `required_skills` 明确声明
+`[governance-authoring, dmc-retarget]`，而 `active_skills` 为空。整场任务没有加载
+`dmc-retarget`，选了一条已被取代的流水线（`retarget2/`，330 骨 rig），把它的动画套到
+91 骨骨架上，表现为「腿被拉成细棍、躯干压扁」。期间所有自检都在同一错误流水线内部比对，
+一路判定"通过"，直到从已验收资产反查
+`asset_import_data.script_get_first_filename()` 才定位。
+
+**决策**：`required_skills` **保持声明语义**——它是"本任务需要哪些 workflow skill"的
+声明，不升级为"写入前必须满足"的机械前置条件。selector 的可执行检查**暂不新增**。
+补位改在认知层：root skill 的「spec/state 激活规范」新增第 5 条（开工先读 `active_spec`
+的 `required_skills` 并实际加载、写入 `active_skills`）与第 6 条（复用既有管线前必须从
+已验收成品反查 provenance）。
+
+**理由**：
+- `require_active_skill` 的作用域是治理路径的**写入**（`.workbuddy/skills/**` 等），
+  与"任务需要哪个 skill 才做对事"是两件事。把后者也做成写入前置，会变成每次 build
+  都要过一道与 blast radius 无关的关，且与 spec 的语义（需求依赖）冲突。
+- 本例的失效面是「AI 不读 active_spec」，属认知层。用门禁表达只能拦住"写"，拦不住
+  "想错"，而本次的错误全部发生在 `Saved/**`、`E:/GitHub/**` 和 UE 内——本来就不在
+  任何门禁覆盖范围。
+- 用户 2026-11-22 明确要求：现阶段 `required_skills` 只作为声明。
+
+**边界（承认的缺口）**：漏加载不会被任何机制拦住，只能靠 root skill 的两条认知约束、
+spec/skill 文档的显式路由描述，以及事后审计。若将来同类事故重复出现，再考虑把
+`active_skills ⊇ spec.required_skills` 做成可执行检查。
+
+---
+
+## 2026-10-28 · require_active_skill 不得闭锁 task selector（spec/state 自举死锁）
+
+**背景**：root skill 的 `project.governance.authoring-required` 把 `specs/**` 纳入
+`path_patterns`，且无任何例外；而 selector 只有两个来源：active spec 的 `required_skills`
+（有 spec 时的唯一来源）与无 spec 时的 `state.active_skills`。两者合起来是个闭环：
+
+```
+要激活 governance-authoring          ← 才能写 harness/**、.workbuddy/skills/**
+→ 当前有 active spec，只能改它的 required_skills
+→ 改 spec 命中 specs/** → 要求 governance-authoring 已激活
+→ 回到起点
+```
+
+state 在有 active spec 时被 selector 完全忽略，所以不是出口。实测 `--context`：
+`active_spec=specs/dmc-v-materials.md` 时 `active_skills` 恒为 `[asset-import]`
+（`selected_by: spec:specs/dmc-v-materials.md`）；只有清空 `active_spec` 后 state 才生效——
+AGENTS.md 原文把「暂时清空 active_spec」写成了正规 workaround，等于承认死锁存在。
+
+**畸形点**：`exempt_patterns` 只放 `harness/state/harness_state.json`，而它正是决定 skill 是否
+生效的开关。结果是「名义死锁、实际后门」：锁住 spec，却给唯一的 selector 维护入口开了静默豁免。
+两层口径还互相矛盾——normalizer 的策略面对草稿 spec 是 abstain、对 active spec 是 ask，而
+constraint 对 `specs/**` 一律 deny。
+
+**决策**：
+
+1. `specs/**` 从 `require_active_skill.path_patterns` 移除。spec 的闸门统一由 governance plane
+   承担：草稿 abstain、active spec 逐次 ask。spec 不是机制，是 selector 的来源；把它做成
+   authoring 前置条件必然自举死锁。
+2. `harness_state.json` 的豁免保留，但语义明确为「归 governance plane 管」，不是「无人管」：
+   覆盖它的 `path_patterns` 必须同时把它列入 `exempt_patterns`。
+3. 两条机械校验落在 `validate_constraints`，防复发不依赖自觉：
+   - `constraint.authoring_selector_self_lock`：`path_patterns` 覆盖 `specs/**` → error；
+   - `constraint.authoring_selector_channel_blocked`：覆盖 state 却未豁免 → error。
+   两条都对相对/绝对声明形态探测，`**` 这类全覆盖模式同样命中 self_lock。
+
+**为什么不是「收紧 state」**：state 是 selector 唯一维护入口，锁死它等于没有任何激活通道，
+死锁只是从 spec 转移到 state，且再无解。也不是「给约束加 action: ask」：`ACTION_ENUM` 只有
+`deny|warn`，合法值之外会被 `constraint.action_invalid` 判 error 并 abort 整个任务；为单条约束
+扩求值语义成本高于收益，还会与 governance plane 的 ask 叠成两层不可辨的闸门。
+
+**修好后的自举链路**：
+
+```
+改 active spec（governance plane ask，人点头）
+→ required_skills 追加 governance-authoring
+→ scope_guard.py --context 重新加载，governance-authoring 生效
+→ 写 harness/** 或 .workbuddy/skills/**（constraint 放行，control/governance plane 逐次 ask）
+```
+
+**验证**：
+
+- 改后 `--context`：`diagnostics: []`、`constraints_discovered: 25 / effective: 20` 不变
+  （只少一个 path 模式，约束计数不受影响）。
+- 反向用例：`('AGENTS.md','specs/**')` → `constraint.authoring_selector_self_lock`；
+  `('harness/**')` 无豁免 → `constraint.authoring_selector_channel_blocked`；
+  `('harness/**')` + 豁免 → 空；`('**')` + 豁免 → `constraint.authoring_selector_self_lock`。
+
+**推翻范围**：README「动态治理策略面完整性」中「未激活 spec 仍可能命中 `require_active_skill`」
+的表述不再成立，已同步修正；AGENTS.md 治理路由里「清空 `active_spec` 绕路」的 workaround 删除。
+
+---
+
+## 2026-10-25 · 未消化拒绝的 stop 门禁（retry_pending）
+
+**背景**：上一条把 unresolved 拒绝改成了可执行诊断，`reason` 里已写明「改写后立即重试，
+不得因此结束任务」。但实测三次，调用方拿到信息后仍然向用户解释然后收工 —— 文本约束不了行为。
+拒绝以 `Error:` 前缀的 tool result 返回，调用方把它归类为「异常 → 需要报告」，而报告就是一次
+面向用户的输出，回合随之结束。
+
+**更糟的是上一版自己的设计有反效果**：`reason` 结尾的 `user_message` 字面上在教调用方
+「本次调用被拦截…」，读到就去转述。信息越完整，越像一份「请向用户汇报」的材料。
+
+**决策**：把「没重试就想收工」变成一次真实的 stop deny，由机制而不是自觉保证。
+
+- 新增内置 evaluator `retry_pending`（机制：读记账并裁决）。
+- PreToolUse 的 unresolved 拒绝写 `Saved/harness_retry_pending.json`：按 agent 分桶，
+  同一 agent + 同一 evidence + 同一工具才累加 `attempts`。
+- 任何可放行的调用清除该 agent 条目 —— 说明已经改写到可行形态。
+- stop 求值：存在 `attempts < min_attempts`（默认 2）的未过期条目 → deny，并报出具体
+  是哪次拒绝、还差几次。
+- 配套措辞修正：`reason` 首句改为「这不是错误，是必须立刻执行的改写指令」；
+  `user_message` 标注「仅在真正放弃时才转述，现在不要转述」。
+
+**归属**：读记账文件并裁决属于「求值」→ harness 机制（evaluator）；什么时候 deny、门槛多少
+属于策略 → root skill 的 `when: stop` 约束实例（`project.governance.retry-pending`）。
+与 2026-08 的 `build_freshness`（机制）+ `project.build.stop`（策略）同构。
+
+**边界**：
+- 记账失败不改变任何裁决 —— 它只是 stop 门禁的输入，写不进去就退化成少了这层保护。
+- `attempts` 达到下限即放行：「确实无路可走」必须允许收工，否则会把调用方困在死循环里。
+- 超过 `stale_seconds`（默认 1800）自动清理，避免隔夜残留误拦。
+- 按 agent 分桶，subagent 并发被拒不会互相覆盖计数。
+
+**验证**：`knowledge_search` 被拒 → 直接结束回合 → stop 返回
+`[HARNESS_RETRY_PENDING] … attempts=1/2` 并拦下（真实发生于本会话）；随后用已登记入口
+`list_installed_plugins` 完成一次成功调用 → `--event stop` 返回 `{"continue": true}`。
+
+---
+
+## 2026-10-25 · unresolved 拒绝改为可执行诊断（观测事实 + 分档动作）
+
+**背景**：同一天两次真实卡住 —— `python -c` 探测端口、`list_installed_plugins` 查 connector。
+拒绝返回的是「事件名 + evidence 标签 + 20 条与本次无关的守卫约束 + 一句通用建议」，而调用方
+真正需要的是「系统看到了什么」。结果是 AI 反复猜测或干脆停手，用户也看不懂
+`[HARNESS_OPERATION_UNRESOLVED]` 之后该做什么。
+
+**关键缺口**：`operation_report` 里本来就有 `source_tool` / `tool_kind` /
+`blocking_constraints`，但 `_operation_unresolved_result` 只把事件名、evidence、守卫清单
+拼进 `reason`。客户端只呈现 `reason`，结构化字段等于不存在。
+
+**决策**：`reason` 必须回答三件事，且只增加事实、不改变裁决。
+
+1. **看到了什么** —— `observed: tool_name / tool_kind / agent`；经代理时追加
+   `deferred: outer_tool / inner_tool / restored`。
+2. **差在哪** —— `no_effective_provider` 时列出全部有效 provider 的 `id + tool_glob`，
+   并对内层名做一次反向匹配：命中即输出 `self_diagnosis`，明确「这是还原/归一化缺陷，
+   不是 provider 声明错误，不要改 provider」。
+3. **下一步能照做什么** —— `next_actions` 按**可观测事实**分档（是否经代理转发、内层名
+   是否还原），分别给出「报告机制缺口」「治理变更补 provider」「换入口」；命令类给出可直接
+   照抄的调用形态（只给工具名不给参数约定，调用方会退回熟悉的错误写法）。
+   `user_message` 给用户一句人话，说明这不是操作错误。
+
+**降噪**：`guard_constraints` 不再内联约束 id（它们是「因副作用未知而保守列入」的集合，
+不是已违反规则），压缩为计数并指向 `operation_report`；`guard_planes` 同理由逐条路径改为
+计数。噪音挤掉事实，本身就是一种误导。
+
+**不做名单判断**：不硬编码「哪些是客户端只读工具」。客户端工具集合是客户端事实，与
+2026-10-23「server 名不进机制」同一原则；分档只依赖可观测事实。
+
+**验证**：`knowledge_search`（确未声明 provider）给出 provider 清单并落到「治理变更」档；
+`python -c` 给出 `run_readonly.py` 完整调用模板。`--context` 仍 `diagnostics: []`。
+
+---
+
+## 2026-10-25 · DeferExecuteTool 还原不再限定 mcp__ 前缀
+
+**背景**：root skill 为客户端只读自省工具声明了 `tool_providers`（`list_installed_plugins` /
+`ListMcpResources` / `ReadMcpResource`，`effects: []`），目的是让"排查 MCP 是否连上"这件事本身不被
+门禁挡住。声明后 `--context` 报 `providers_effective: 4`，但实际调用仍返回
+`tool_effects_unresolved:no_effective_provider`。
+
+**根因**：`scope_guard.py` 的 `DeferExecuteTool` 还原分支只在 `inner_name.startswith("mcp__")`
+时替换 `tool_name`。`list_installed_plugins` 不以 `mcp__` 开头，因此不还原，真正进入 provider 匹配的
+名字是外壳 `DeferExecuteTool` —— 没有任何 provider 声明这个 glob。于是那三条 `client-*` provider 是
+**死声明**：`effective: true` 只证明 frontmatter 被解析，不证明运行时 `tool_name` 能对上。
+
+这是 2026-10-23 决策 1 的残留缺口。那次把硬编码 `mcp__ue5__` 改成 `startswith("mcp__")`，解决了
+MCP server 改名漂移，却把"客户端内置元工具"整类留在了还原范围之外；失败方向仍是"工具退化成未知
+工具"，与真正的 provider 字段写错无法区分。
+
+**决策**：还原条件改为 `inner_name` 为非空字符串 —— 任何内层工具名都还原，再交由既有
+`matching_providers` 匹配。
+
+**为什么不是放宽 fail-closed**：还原只暴露名字与参数，不改变裁决。还原出 `Bash` → 进入既有
+`_command_analysis` 归一化，仍受 `command_write` 约束（比"一律 unresolved"更准确）；还原出未知工具
+→ 依旧 `no_effective_provider` → unresolved。放行与否仍由 provider 与当前有效约束决定。
+
+**不做的事**：不把 `DeferExecuteTool` 加入 `TOOLS_WITH_NO_MODELED_EFFECTS`。2026-10-23 的"不收录"
+原则仍然有效 —— 那会把所有 deferred 调用（包括包一层的 Bash）一次性归为无副作用，是真后门。本次只改
+还原条件，不动白名单。
+
+**验证**：`list_installed_plugins` 恢复可用（返回 2 个 connector）；`--context` 仍
+`diagnostics: []`、`providers_effective: 4`。
+
+---
+
+## 2026-10-25 · 文件级 transfer 可证明：从保守 unresolved 里拿出来
+
+**背景**：`mv` / `cp` 在 `_command_analysis` 里被**无条件**标 `pre_write` unresolved
+（旧 `operation_normalizer.py:815-838`），不管源是文件还是目录。于是一次
+`mv Plugins/.../DMC_V_Reource Plugins/.../DMC_V_Assets`（重命名一个只含
+`.uplugin` 与 `Icon128.png` 的插件目录）被 `static_transfer_content_unresolved` 拒掉，
+最后只能拆成「Write 新文件 → 单文件 `rm` → `rmdir`」三步手工绕过。
+
+**为什么这不是"放宽 fail-closed"**：上一条 ADR 说的"不放宽裁决"针对的是**未知副作用**
+（拿启发式猜"某条 deny 大概不会被绕过"）。而文件级 transfer 的副作用是**可证明**的：
+
+- 源与目标都必须是静态路径（否则更早的 `static_transfer_path_unresolved` 已经拦下）；
+- 内容不发生新变化：`mv` 不重写字节，`cp` 复制同一份字节，因此 content 型约束
+  可以在源路径上求值，再按目标路径判定；
+- 目标的最终路径由 `_target_for_transfer` 唯一确定（已处理"目标是已存在目录 → 追加
+  basename"）。
+
+因此它不是"猜"，而是"把可证明的子集从保守默认里拿出来"。**目录级 transfer 不在此列**：
+`mv dir1 dir2` 语义是"删整棵子树 + 在目标处重建"，目标侧子路径无法逐条登记，
+内容型约束无从求值，仍保持 unresolved。
+
+**决策**：
+- 新增 `_is_regular_file(path, cwd)`；当所有源都是已存在的普通文件时，
+  transfer 返回 `status=exact`，`evaluation_requests` 的 `confidence` 由 `partial` 升为
+  `exact`，evidence 记 `static_transfer_file`。
+- 任一源是目录（或不存在）时，行为与旧版完全一致：`pre_write` unresolved +
+  `static_transfer_content_unresolved`。
+- 不新增任何授权通道：文件 transfer 只是进入正常约束求值——命中 deny 得到**精确原因**，
+  没命中则 abstain 交回客户端原生权限。
+
+**验证**（真实命令过 hook，不靠推理）：
+1. 仓库内文件移动 → 放行（不再 `HARNESS_OPERATION_UNRESOLVED`）。
+2. 文件移动进受保护路径 → 由**具体约束**给出精确 deny，而非 unresolved。
+3. 目录移动 → 仍是 `static_transfer_content_unresolved`（回归不变）。
+4. 未知工具 envelope、`git commit` 单次求值、provider/evaluator 失效路径均未触碰。
+
+---
+
+## 2026-10-25 · unresolved 拒绝的可读性：守卫集摘要 + 缺失的证据指引
+
+**背景**：`HARNESS_OPERATION_UNRESOLVED` 在真实会话里反复出现，且每次出现后 AI 都停止工作，
+由人手动猜测改写。查证后确认裁决本身没错（`abort_task: False`，文案也写了"任务可继续"），
+问题在报告内容：
+
+1. `_unresolved_event_blockers` 对所有 when 匹配的 deny 约束不做相关性过滤，
+   `_operation_unresolved_result` 又对 `pre_tool/pre_write/pre_command/pre_commit` 四个事件一起聚合，
+   并额外无条件追加 control/governance plane 的全套 blocker。本项目当前 20 条有效约束，
+   于是一次 `ls` 的内联清单是 20 条与列目录毫无关系的规则。
+2. `_EVIDENCE_HINTS` 只登记了 `python_effects_unresolved` / `python_script_effects_unresolved` /
+   `command_effects_unresolved`，没有 `tool_effects_unresolved`。任何未声明 provider 的工具
+   （如渲染类工具）被拒时，调用方拿不到任何改写指引。
+
+**为什么不放宽裁决**：把 blocker 过滤成"真正相关"需要精确知道未知副作用，而这正是 unresolved
+的定义。用启发式猜"这条约束大概不会被绕过"等于给副作用未知的调用开授权通道，与 fail-closed 冲突。
+因此只改呈现，不改裁决。
+
+**决策**：
+- 新增 `_GUARD_LIST_INLINE_LIMIT = 5`：reason 里最多内联 5 条 blocker，超出部分折叠成
+  "另有 N 条（保守守卫集，非本次违规）"。完整清单仍保留在 `operation_report.blocking_constraints`。
+- reason 首句追加"这是可恢复的选路问题：改写调用形式后立即重试，不得因此结束任务"，
+  并把字段名 `blocking_constraints` 改为 `guard_constraints`，避免"blocking"被读成"已违反"。
+- `_EVIDENCE_HINTS` 补 `tool_effects_unresolved`，指向"换已适配工具或由宿主声明 tool_providers"。
+
+**配套的认知层修改**：`AGENTS.md` 的 deny 语义段明确 `permissionDecision:deny` 不是任务终止信号，
+要求收到后必须改写并重试 2–3 种可静态分析形态，全部失败才报告，禁止转成自然语言说明代替执行。
+机制给出可读报告，认知层给出重试义务，两者缺一不可——只改机制时 AI 仍可能停在原地，只改认知时
+它仍然不知道为什么被拒。
+
+**验证**：`ls "..." | head -5` 触发 `command_effects_unresolved`，reason 内联 5 条 + "另有 15 条"，
+`operation_report` 保留全量 20 条，`abort_task` 仍为 False。
+
+---
+
+## 2026-10-24 · 受信只读执行器：分析脚本的运行时只读证明
+
+**背景**：AI 需要跑只读分析脚本（扫描 Downloads 与已导入资产的差集、解析 596KB 的
+`dmc_job.running`）。这些脚本只做 `os.listdir` / `open(..., "r")` / `print`，但
+`_python_wrapper_analysis` 只认硬编码的 5 个受信 wrapper，其余一律
+`python_script_effects_unresolved`。结果是 AI 每做一次聚合分析就撞墙，只能由人在 hook 外代跑。
+
+**为什么不选静态 AST 白名单**：AST 检查只能猜意图。`getattr(os, "remove")`、把 mode 放进变量、
+`__import__("shutil")`、`importlib` 动态加载都能绕过；一旦漏判，等于给了一条不受 hook 监管的
+任意代码执行通道。静态证明的质量就是全部安全性，而它是启发式的。
+
+**决策**：新增受信包装器 `harness/scripts/run_readonly.py`，用 `sys.addaudithook`（PEP 578）在
+**运行时**拒绝写副作用；`operation_normalizer.known` 登记它，`python run_readonly.py <script>`
+返回 `trusted_harness_wrapper:run_readonly.py` + `readonly_target:<rel>` 证据。
+
+拦截面：写入型 `open`（mode 含 `w/a/x/+`，或 `os.open` 的 flags 含 `O_WRONLY/O_RDWR/O_CREAT/
+O_APPEND/O_TRUNC`）、`os.remove/rename/mkdir/makedirs/link/symlink/chmod/chown/truncate/utime`、
+`shutil.copyfile/copytree/move/rmtree` 等、`os.system/exec/posix_spawn/spawn/fork/forkpty`、
+`subprocess.Popen`、`pty.spawn`、`ctypes.dlopen/dlsym/call_function/cdata`。
+
+**为什么拦 `ctypes` 的调用点而不是 import**：首版只拦 `import` 事件，实测 `ctypes_import` 仍然
+ALLOWED——`ctypes` 可能已被导入并留在 `sys.modules`，`import` 语句不再产生事件。改为拦
+`ctypes.dlopen` / `ctypes.call_function`（真正的动作点）后实测 BLOCKED。这是本次实现里唯一的
+设计错误，已修正。
+
+**边界（明确不做）**：不判断脚本意图，不保证输出正确，不限制网络访问（本机制守仓库完整性，不是
+数据外泄防护），不替代 OS 沙箱。直接 `python <任意脚本>` 仍然 unresolved——默认路径没有被放宽，
+只新增了一个范围明确的受控入口。`run_readonly.py` 自身位于控制面 `harness/scripts/`，修改它需要
+逐次人工确认。
+
+**验证**（`envs/default` 解释器，19 项矩阵）：
+
+| 类别 | 用例 | 结果 |
+|---|---|---|
+| 正例 | `os.open(f, O_RDONLY)` / `open(f, "r")` / `os.listdir` | ALLOWED |
+| 写入型 open | `w` / `a` / `r+` / `os.open(O_WRONLY\|O_CREAT)` / `io.FileIO(..., "w")` | BLOCKED |
+| 目录与文件操作 | `os.remove` / `os.unlink` / `os.rename` / `os.mkdir` / `shutil.copyfile` | BLOCKED |
+| 高阶封装 | `pathlib.Path.write_text` / `tempfile.NamedTemporaryFile` / `logging.FileHandler` | BLOCKED |
+| 外部进程 | `os.system` / `subprocess.run` | BLOCKED |
+| ctypes | 仅 `import` → ALLOWED；`CDLL` / `windll.kernel32.GetTickCount` → BLOCKED | 符合设计 |
+| 残留 | `target_exists: False`、`target_dir_exists: False` | 零副作用 |
+
+真实脚本 `Saved/dmc_scan.py` 经包装器运行，输出与裸跑逐字一致。
+hook 层：`python run_readonly.py <script>` → `abstain`；裸 `python tmp/analyze.py` → 仍 deny，
+`evidence: python_script_effects_unresolved`；其余 8 个既有 case 无回归。
+
+---
+
+## 2026-10-24 · unresolved 报告可诊断性：内联 evidence、proof blocker 跟随 when、blocker 去重
+
+**背景**：一条 `sed -n 1,10p README.md` 被拒时，reason 只有 `unresolved_events` 和 23 项
+`blocking_constraints`。清单里既有 `project.build.stop`（`when: stop`），又有重复两次的
+`project.build.pre-commit`；真正的原因 `command_effects_unresolved:sed` 只存在于
+`operation_report.evidence`，不在 reason 里。调用方无法从拒绝信息判断是哪条命令的哪一段失败，
+只能猜测后反复重试。
+
+**根因 1（proof blocker 不看 when）**：`_effective_build_proof_files` 遍历
+`evaluator == build_freshness` 的实例时只校验 `action == deny`，把引用同一 `data.file` 的
+约束全部收进 `constraint_ids`；`_proof_state_unresolved_blockers` 再把每条 id 都生成一个
+`event: "pre_write"` 的 blocker。结果只在该事件之外生效的门禁被描述成"pre_write 下可能被绕过"。
+
+**决策 1**：`_effective_build_proof_files` 同步记录每个约束的声明 `when`；
+`_proof_state_unresolved_blockers` 增加 `event` 参数，只在声明覆盖当前事件时报告该约束，
+`event` 字段跟随真实事件。`when` 不可得时保守保留。**证明文件保护本身不削弱**——精确写证明
+文件的拦截走 `_protected_proof_for_request` / `_proof_state_write_result`，仍在拒绝时列出全部
+引用该文件的约束（文件级保护与事件无关），本次只修正 unresolved 报告的事件归属。
+
+**根因 2（reason 不带证据）**：`_operation_unresolved_result` 只序列化事件名与约束 id。
+evidence 是唯一指出失败程序或语法的证据，缺失时拒绝原因不可执行。
+
+**决策 2**：reason 内联 `analysis.evidence`，并加一句"先按 evidence 改写本次调用"的指引。
+evidence 不包含新的授权信息，只是把已存在的判定依据呈现给当前调用者。
+
+**根因 3（blocker 重复）**：`all_blockers` 在全链路不去重，同一约束在 proof 保护与 when
+匹配下各产生一条。
+
+**决策 3**：按 `(constraint_id, event)` 去重，保留首次出现。不同事件的同一条约束各自保留，
+因为它们对应不同的潜在绕过场景。
+
+**根因 4（死常量）**：`GIT_GLOBAL_OPTIONS` 声明了 12 个 git 全局选项，
+`_git_analysis` 只使用其子集 `GIT_OPTION_ARGS`，其余 8 个（含 `--no-pager`）落入
+`git_global_option_unresolved`。声明与实际行为不一致，且误伤最常见的安全只读调用。
+
+**决策 4**：派生 `GIT_VALUE_FREE_OPTIONS = GIT_GLOBAL_OPTIONS - GIT_OPTION_ARGS`，
+在 `_git_analysis` 的全局选项循环中直接跳过。这些选项均不带值、不改变仓库范围、不产生写副作用。
+
+**边界**：不扩大 `COMMANDS_WITH_NO_MODELED_EFFECTS`。`sed -i` / `sort -o` / `awk system()` /
+`jq` 输出重定向等写形态无法静态排除，扩张白名单会用误判换取表面便利；只读文本聚合应走
+`Read` / `Grep` / `Glob`。未适配程序仍保持 unresolved。
+
+**验证**（`--hook-stdin` 真实 payload 矩阵，改动前后对比）：
+
+| 场景 | 改前 | 改后 |
+|---|---|---|
+| `sed -n 1,10p README.md` | deny，23 blocker，无 evidence | deny，21 blocker，含 `command_effects_unresolved:sed` |
+| `git log \| head` | deny，23 blocker，无 evidence | deny，21 blocker，含 compound 语法说明 |
+| `git --no-pager log` | deny（`git_global_option_unresolved`） | abstain |
+| `git -C "<abs>" --no-pager log` | deny | abstain |
+| `git status` | abstain | abstain |
+| `python tmp/analyze.py` | deny，23 blocker | deny，21 blocker，含 `python_script_effects_unresolved` |
+| `Write` → `Saved/harness_last_build.json` | deny，列出两个 build 约束 | deny，同样列出两个（文件级保护不变） |
+| `Write` → `Intermediate/Probe.generated.h` | deny（path_glob） | deny，原因不变 |
+| `Write` → `Source/.../Probe.cpp` | deny（spec-required） | deny，原因不变 |
+
+`--context` 在 `active_skills=["governance-authoring"]` 下报告
+`diagnostics: []`、`activation_status: task_selector_active`、
+`proof_state_protection.protected_files[0].whens` 正确给出两条约束的声明时机；
+任务结束后 state 已恢复为 `active_skills: []`。
+
+---
+
+## 2026-10-23 · 工具覆盖缺口：白名单补 10 项 + DeferExecuteTool 前缀去硬编码
+
+**背景**：客户端 `~/.workbuddy/mcp.json` 的 MCP server key 由 `ue5` 改为 `ue-editor`，root
+skill 的 `tool_glob` 未同步（仍为 `mcp__ue5__*`），`mcp__ue-editor__*` 不匹配任何 provider；
+同时 `DeferExecuteTool` 的还原前缀被硬编码成 `mcp__ue5__`，内层名根本还原不出来。双重原因下，
+全部 MCP 调用以及 `Skill`、`present_files` 等客户端工具都落入 unresolved 四事件
+（`pre_tool` / `pre_write` / `pre_command` / `pre_commit`），被现有 pre_write / pre_command /
+pre_commit 的 deny 全量拒绝。症状具有误导性：报错看像 provider 字段映射写错，实际是没匹配到 provider。
+
+**根因 1（前缀硬编码）**：server 名是客户端配置事实，不属于 harness 机制。把具体 server key
+固化进机制，等于让一次配置漂移静默废掉已声明的 provider，且失败方向是"工具退化成未知工具"，
+与真正的 provider 声明错误无法区分。
+
+**决策 1**：`scope_guard.py` 的 `DeferExecuteTool` 分支前缀判断改为 `startswith("mcp__")`，
+还原后仍交由唯一 provider 匹配。还原只是把内层名与参数暴露给 normalizer，是否放行仍由 provider
+与有效约束决定；没有匹配的 provider 照样走 unresolved / fail-closed。还原不涉及字段猜测，
+符合 `MultiEdit` / `NotebookEdit` 等未取得真实 payload 的工具仍不建模的既有边界。
+
+**根因 2（集合只覆盖早期工具）**：`TOOLS_WITH_NO_MODELED_EFFECTS` 缺少 2026-08 之后接入的
+客户端工具，`Skill`、`present_files`、`SendMessage` 等一律被判为 unresolved。
+
+**决策 2**：补入 `Skill`、`present_files`、`SendMessage`、`MessageColleague`、`SpeakInChannel`、
+`ChannelTasks`、`CreateChannel`、`CreateColleague`、`ListColleagues`、`TaskStop`。
+
+**判定标准**：不产生现有 evaluator 关心的 repository `pre_write`、raw `pre_command`、git
+`pre_commit` 证据，且不改变本机文件系统状态。**不是**"效果止于客户端 UI"——`SendMessage` /
+`ChannelTasks` 有跨会话可见副作用，只是不落仓库。按 UI 效果判定会误收未来的写文件工具。
+
+**明确不收录 `DeferExecuteTool`**：它是代理外壳，内层工具名未还原时真实副作用未知；进白名单
+等于给所有 deferred 工具（包括包一层的 Bash）开后门。它只走"还原内层名后重新过 provider 匹配"。
+
+**边界**：只扩展静态集合与还原判断；不新增授权、不扩大命令白名单、不改变 deny / ask 语义。
+集合内工具仍产生 `pre_tool`，仍受动态 tool capability 与 WorkBuddy 原生权限约束。
+
+**验证**：`--context` → `activation_status: task_selector_active`、`providers_effective: 1`、
+`diagnostics: []`；`Skill` 与 MCP 调用不再返回 `HARNESS_OPERATION_UNRESOLVED`。
+
+---
+
 ## 2026-09-10 · hook stdin 按 UTF-8 字节解码；gate 通道发 ASCII-safe JSON
 
 **背景**：长期记录为「WorkBuddy 客户端 stdin 序列化截断」，规避手段是一律分段小写入。

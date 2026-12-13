@@ -1,26 +1,6 @@
 ---
-dev_mode: "SettingsFramework UI 骨架 - 全局宿主迁移"
-required_skills: []
-tool_providers: []
-required_tool_capabilities: []
 status: confirmed
 created: "2026-08-12"
-constraints:
-  - id: spec.settings-ui.allowed-path
-    evaluator: path_glob
-    when: pre_write
-    data:
-      pattern: "**"
-      exempt_patterns:
-        - "Source/cba_game/**"
-        - "Plugins/GameFeatures/GFTests/**"
-        - "Config/**"
-        - "harness/state/**"
-        - "specs/**"
-        - ".workbuddy/skills/**"
-        - ".workbuddy/memory/**"
-    action: deny
-    reason: "只允许全局宿主迁移范围（Source/cba_game、GFTests、Config）及治理路径"
 ---
 
 # SettingsFramework UI 骨架 - 全局宿主迁移

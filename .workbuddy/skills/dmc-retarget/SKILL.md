@@ -1,15 +1,6 @@
 ---
 name: dmc-retarget
 description: 把 DMC5 角色（Nero/Dante/Vergil）的骨骼与动画重定向到项目的 91 骨 Mannequin 重构骨架（UE 里是 SK_Nero_Mannequin，与 GASP 的 SK_UEFN_Mannequin 共用 91 核心骨）。用于从游戏 pak 提取 mesh/motlist、重建 Mannequin 骨架并迁移蒙皮权重、烘焙世界空间增量动画、按五道门禁验证后导出 FBX，以及**把烘焙产物导入 UE**（动画导入唯一正确路径、动作名命名规则、100 倍单位差的判定与修法、批量导入续跑入口）。凡是"给 DMC 角色做动画/骨骼/导入 UE/命名动画资产/动画尺寸不对"的任务都必须先读本技能。含已证伪做法（Twist 分摊、位置性重刷权重、单 part 导动画、坐标系修在 dq 上、Interchange 动画专用路、CBADevToolset.ImportAnimationOnly），避免重复烧轮次。
-constraints:
-  - id: dmc-retarget.export-verified
-    evaluator: script
-    when: pre_commit
-    data:
-      script: checks/check_retarget_verify.py
-      timeout: 10
-    action: deny
-    reason: "最近一次重定向导出未通过验证，或验证早于 FBX 变更"
 ---
 
 # DMC5 → Mannequin Retarget

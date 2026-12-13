@@ -1,0 +1,7 @@
+{
+  "_comment": "受信外部工具注册表。键为程序名（小写，可带 .exe）。命中后 normalizer 不再把调用判为 unresolved，而是把 write_roots 登记为写目标，由约束照常求值。新增工具只改本文件，不改机制代码。",
+  "blender.exe": {
+    "write_roots": ["Saved/"],
+    "note": "离线 FBX 拆分：读取 Downloads 的 POC 包，只写 Saved 下的中间产物"
+  }
+}

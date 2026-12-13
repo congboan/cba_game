@@ -393,7 +393,7 @@ for m in bpy.data.objects:
 # 而导入端那条已经用 head 世界 Z = 169.33 验收过，所以留导入端、删这条。
 # 判定："动画比骨骼小 100 倍" 要修 import_anim.py，不要修本脚本。
 
-bpy.ops.export_scene.fbx(
+_fbx_kw = dict(
     filepath=OUT_FBX,
     # 保持 1.0（回滚过一次实验）：实测想用「导出端烘厘米 + 关单位缩放」把骨骼 scale 做成 1
     # 走不通 —— global_scale=100 / apply_unit_scale=False / apply_scale_options='FBX_SCALE_NONE'
@@ -413,5 +413,12 @@ bpy.ops.export_scene.fbx(
     bake_anim_force_startend_keying=True,
     mesh_smooth_type='OFF',
 )
+# 骨骼轴向必须与骨架 FBX 的导出参数一致。默认 (Y/X) 配套 rebuild_char.py 的默认
+# 导出；骨架若用 primary=X / secondary=Z 导出（ORIENT=uefn 路径），动画也必须用
+# 同一组，否则 bind 与 anim 在 UE 里落到两套映射上，蒙皮乘积会偏一个恒定角
+# （实测 120°，且逐骨看不出来，只有 M_pose * conj(M_bind) 能显形）。
+if os.environ.get("BONE_AXES", "") == "XZ":
+    _fbx_kw.update(primary_bone_axis='X', secondary_bone_axis='Z')
+bpy.ops.export_scene.fbx(**_fbx_kw)
 print("exported", OUT_FBX)
 print("DONE_RETARGET")

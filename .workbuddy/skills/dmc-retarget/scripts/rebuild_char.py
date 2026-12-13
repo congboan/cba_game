@@ -21,6 +21,19 @@ NAME = argv[0] if argv else "Nero"
 TWIST_ON = os.environ.get("TWIST", "0") == "1"
 TAG = os.environ.get("TAG", "")
 
+# ORIENT=uefn: take bone orientation from the UEFN skeleton instead of the DMC
+# source. Along with it the FBX export switches to primary_bone_axis=X /
+# secondary_bone_axis=Z, which is what the import side uses - without the
+# symmetric pair the round trip silently rewrites roll (measured: a uniform
+# 120 deg offset that no bone-direction check can see).
+ORIENT = os.environ.get("ORIENT", "dmc")
+UEFN_FBX = os.environ.get(
+    "UEFN_FBX", r"E:\Unreal Projects\cba_game\SKM_UEFN_Mannequin.FBX")
+# Dump of every bone's matrix_local right before export. retarget_char.py reads
+# the same numbers as its target rest, so comparing this against the UE
+# reference pose is the only way to prove both sides agree on roll.
+REST_DUMP = os.environ.get("REST_DUMP", "")
+
 GLB = f"{BASE}/{NAME}.glb"
 OUT_BLEND = f"{BASE}/{NAME}_Mannequin{TAG}.blend"
 OUT_FBX = f"{BASE}/{NAME}_Mannequin{TAG}.fbx"
@@ -57,6 +70,21 @@ PARENTS = dict(MANNEQUIN["parents"])
 PARENTS.update(CLOTH_PARENTS)
 
 # ---------------------------------------------------------------- source skeleton
+# ORIENT=uefn needs the UEFN skeleton's world matrices *before* the DMC GLB is
+# loaded, because read_factory_settings() below wipes the scene.
+uefn_world = {}
+if ORIENT == "uefn":
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    _kw = dict(filepath=UEFN_FBX, primary_bone_axis='X', secondary_bone_axis='Z')
+    try:
+        bpy.ops.import_scene.fbx(**_kw, automatic_bone_orientation=False)
+    except TypeError:
+        bpy.ops.import_scene.fbx(**_kw)
+    _ua = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
+    for _b in _ua.data.bones:
+        uefn_world[_b.name] = _ua.matrix_world @ _b.matrix_local
+    print("uefn orientation source:", _ua.name, len(uefn_world), "bones")
+
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=GLB)
 
@@ -417,17 +445,37 @@ for t in TARGET_BONES:
 # now copy the source rest orientation (head stays where it is, only the axes change)
 aligned = 0
 for t in TARGET_BONES:
-    srcs = rev.get(t)
-    if not srcs:
-        continue
-    m = src_world.get(srcs[0])
+    if ORIENT == "uefn":
+        m = uefn_world.get(t)          # same-named bone, already UEFN-oriented
+        if m is None and t == "root":
+            # The UEFN FBX carries its root as the armature OBJECT, so no bone
+            # named root comes through and this bone would keep the DMC root
+            # orientation - 180 deg away from UE's SK_UEFN_Mannequin root, whose
+            # reference pose rotation is identity. That gap gets propagated to
+            # the whole skeleton by the retarget Root chain, which is what made
+            # every "clear the retarget pose offsets" attempt look worse.
+            m = Matrix.Identity(4)
+    else:
+        srcs = rev.get(t)
+        if not srcs:
+            continue
+        m = src_world.get(srcs[0])
     if m is None:
         continue
     eb = edit_bones[t]
     keep_len = max(eb.length, 0.02)
-    eb.matrix = m
-    eb.head = target_head[t]          # matrix carries the source head; pin ours
-    eb.length = keep_len
+    if ORIENT == "uefn":
+        # Hand over the FULL rotation part (direction AND roll), moving only the
+        # head. Assigning m straight then restoring eb.head leaves the tail
+        # behind, so Blender re-derives roll from the new head->tail vector and
+        # the UEFN roll is dropped - a bone-direction check cannot see that.
+        _m4 = (m.to_3x3().normalized() * keep_len).to_4x4()
+        _m4.translation = target_head[t]
+        eb.matrix = _m4
+    else:
+        eb.matrix = m
+        eb.head = target_head[t]          # matrix carries the source head; pin ours
+        eb.length = keep_len
     aligned += 1
 print("bones aligned to source rest orientation:", aligned, "/", len(rev))
 
@@ -705,10 +753,21 @@ if EXPORT_CM:
     mesh.select_set(True)
     bpy.context.view_layer.objects.active = tgt
 
-bpy.ops.export_scene.fbx(
+if REST_DUMP:
+    _dump = {}
+    for b in tgt.data.bones:
+        _dump[b.name] = {
+            "parent": b.parent.name if b.parent else None,
+            "m": [list(row) for row in b.matrix_local],
+        }
+    with open(REST_DUMP, "w", encoding="utf-8") as _f:
+        json.dump(_dump, _f, indent=0)
+    print("rest dump:", REST_DUMP, len(_dump), "bones")
+
+# global_scale 保持 1.0：数值的单位换算在导出前已经烘进数据（见上方 unit fix），
+# 任何 global_scale 都会在此基础上再乘一次（实测 global_scale=100 得 19439）。
+_fbx_kw = dict(
     filepath=OUT_FBX,
-    # 保持 1.0：数值的单位换算在导出前已经烘进数据（见上方 unit fix），
-    # 任何 global_scale 都会在此基础上再乘一次（实测 global_scale=100 得 19439）。
     global_scale=1.0,
     add_leaf_bones=False,
     use_selection=True,
@@ -717,5 +776,9 @@ bpy.ops.export_scene.fbx(
     bake_anim_use_nla_strips=False,
     mesh_smooth_type='OFF',
 )
+if ORIENT == "uefn":
+    # Must mirror the import side, otherwise the round trip rewrites roll.
+    _fbx_kw.update(primary_bone_axis='X', secondary_bone_axis='Z')
+bpy.ops.export_scene.fbx(**_fbx_kw)
 print("exported", OUT_FBX)
 print("DONE_REBUILD")

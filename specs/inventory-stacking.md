@@ -1,11 +1,6 @@
 ---
-dev_mode: "fragment-based stacking via base-class virtual interface"
-required_skills: []
-tool_providers: []
-required_tool_capabilities: []
 status: done
 created: "2026-08-02"
-constraints: []
 ---
 
 # Inventory 堆叠策略（Fragment 基类虚接口方案）

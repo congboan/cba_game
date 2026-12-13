@@ -1,11 +1,6 @@
 ---
-dev_mode: "revert stray whitespace + git commit & push"
-required_skills: []
-tool_providers: []
-required_tool_capabilities: []
 status: done
 created: "2026-08-02"
-constraints: []
 ---
 
 # 提交准备：恢复 AssemblyAbilityStatics.h 空白改动并推送
