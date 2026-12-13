@@ -66,6 +66,8 @@ UBT 偶发在成功时返回非 0；判定成功以产物时间戳（`Binaries/W
 
 资产改动流程：在 UE 编辑器里 checkout（Source Control 已接 Perforce）→ 改 → submit。命令行等价操作是 `p4 edit <path>` 后再 `p4 submit`。
 
+改代码、加新文件、只读陷阱、漂移检查与常见故障的完整流程见 [docs/version-control.md](docs/version-control.md)。
+
 ## 已知约束
 
 1. **DMC 骨架不可再生**：三个 Skeleton（Nero / Dante / Vergil）视为固定资产。换网格只换 mesh，导入时必须显式传 `skeleton=<现有骨架>`；重建骨架会让 1,777 段动画断绑。

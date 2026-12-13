@@ -1,6 +1,6 @@
 {
 	"FileVersion": 3,
-	"EngineAssociation": "{18279027-48C0-92CB-E808-08A378516D1D}",
+	"EngineAssociation": "{9A6F213A-4B58-062A-4D3D-C0A3E6110678}",
 	"Category": "",
 	"Description": "",
 	"Modules": [
@@ -8,6 +8,11 @@
 			"Name": "cba_game",
 			"Type": "Runtime",
 			"LoadingPhase": "Default"
+		},
+		{
+			"Name": "cba_gameEditor",
+			"Type": "Editor",
+			"LoadingPhase": "PostEngineInit"
 		}
 	],
 	"Plugins": [
@@ -63,10 +68,6 @@
 			"Enabled": true
 		},
 		{
-			"Name": "EditorDataStorageToolset",
-			"Enabled": true
-		},
-		{
 			"Name": "EditorToolset",
 			"Enabled": true
 		},
@@ -111,6 +112,10 @@
 			"Enabled": true
 		},
 		{
+			"Name": "ToolsetRegistry",
+			"Enabled": true
+		},
+		{
 			"Name": "SequencerAnimMixerToolset",
 			"Enabled": true
 		},
@@ -120,14 +125,6 @@
 		},
 		{
 			"Name": "StateTreeToolset",
-			"Enabled": true
-		},
-		{
-			"Name": "UMGToolSet",
-			"Enabled": true
-		},
-		{
-			"Name": "WidgetAnimationToolset",
 			"Enabled": true
 		},
 		{
@@ -224,6 +221,58 @@
 		},
 		{
 			"Name": "GF_pcg_test",
+			"Enabled": true
+		},
+		{
+			"Name": "GFTests",
+			"Enabled": true
+		},
+		{
+			"Name": "ModularViewports",
+			"Enabled": true
+		},
+		{
+			"Name": "DMC_V_Assets",
+			"Enabled": true
+		},
+		{
+			"Name": "CommonUI",
+			"Enabled": true
+		},
+		{
+			"Name": "ModularGameplay",
+			"Enabled": true
+		},
+		{
+			"Name": "PoseSearch",
+			"Enabled": true
+		},
+		{
+			"Name": "GameplayAbilities",
+			"Enabled": true
+		},
+		{
+			"Name": "ModularGameplayActors",
+			"Enabled": true
+		},
+		{
+			"Name": "GF_ActionGameTest",
+			"Enabled": true
+		},
+		{
+			"Name": "UnrealCanvasBridge",
+			"Enabled": true
+		},
+		{
+			"Name": "UnrealCanvasGraph",
+			"Enabled": true
+		},
+		{
+			"Name": "GameplayStateTree",
+			"Enabled": true
+		},
+		{
+			"Name": "AnimationLocomotionLibrary",
 			"Enabled": true
 		}
 	]
