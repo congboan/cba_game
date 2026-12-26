@@ -17,7 +17,7 @@ active: true
 | ASC 归属 | **对象自持**：`ACBACommandPawn` 自带 `UCBAAbilitySystemComponent`（Owner / Avatar = 自己），不寄居 PlayerState；其它场景对象（建筑工 / 塔 / 怪等）同样各自持有自己的 ASC |
 | 相机 | 项目走 GameplayCameras：`UGameplayCameraComponent` 挂在 `ACBACommandPawn` 上；**不写相机 C++**，GA 只读写相机变量 `CV_BoomOffset`（`UVector3dCameraVariable`）。rig `CR_SurvivalFollow` = `SetRotationCameraNode(-55.5,0,0)` + `OffsetCameraNode(CameraPose)`，跟随取相机组件世界变换（=CommandPawn） |
 | 相机已知债务 | ① Offset 节点平移在 StateTreeCameraDirector 下被应用 2×（变量存半值补偿；根因未定位，修后改回全值）；② `GA_CameraZoom_AS` 里变量对象路径 `LoadObject` 硬编码，计划收进项目配置（见 `Script/Gameplay/Camera/GA_CameraZoom_AS.as`） |
-| 能力授予 | `ACBACommandPawn::AbilitySets` = 共享控制集（`AS_Control`：GA_MoveTo_AS / GA_CameraZoom_AS / GA_CameraEdgeScroll_AS）+ 对象自有集；服务器在自持 ASC 初始化完成后授予。`PDA->AbilitySets` 留空（PlayerState ASC 不授予）。`UCBAGameplayAbility::OnGiveAbility` 补 `OnSpawn` 自动激活 |
+| 能力授予 | `ACBACommandPawn::AbilitySets` = 共享控制集（`AS_Control`：GA_MoveTo_AS / GA_CameraZoom / GA_CameraEdgeScroll）+ 对象自有集；服务器在自持 ASC 初始化完成后授予。`PDA->AbilitySets` 留空（PlayerState ASC 不授予）。`UCBAGameplayAbility::OnGiveAbility` 补 `OnSpawn` 自动激活 |
 | 移动 | **CommandPawn 不带移动组件**；会走的对象（建筑工等蓝图）自己加 `UCharacterMoverComponent` + `UCBAMoverInputComponent`（Mover 自动绑 RootComponent 并 gather 输入生产者）。点地目标写进 `UCBAMoverInputComponent::SetMoveTarget`，由 `ProduceInput` 每模拟步解算方向（预测一致；目标不入复制，复制的是 InputCmd） |
 | 推屏复制 | `B_CommandPawn` CDO `bReplicateMovement = false`：位置纯客户端本地（推屏用），不被服务器拉回出生点 |
 
@@ -30,7 +30,7 @@ active: true
 | `Source/cba_game/Public/AbilitySystem/CBAGameplayAbility.h` / `.cpp` | 覆写 `OnGiveAbility`：`ActivationPolicy == OnSpawn` 时补齐自动激活（对齐 Lyra `TryActivateAbilityOnSpawn`；CommandPawn 流程是 InitAbilityActorInfo 后才授予，`OnAvatarSet` 不会触发） |
 | `Source/cba_game/Public/Gameplay/CBAGameplayTags.h` / `.cpp` | 新增 `InputTag.MoveTo`、`InputTag.WithValue.CameraZoom`（`InputTag.WithValue.CameraRotate` / `WithValue.Move` / `WithValue.Look` / `Jump` 为测试能力遗留 tag） |
 | `Script/Gameplay/Control/GA_MoveTo_AS.as` | 右键 → `DeprojectMousePositionToWorld` → 与 Avatar 水平面求交 → `SetMoveTarget`（LocalOnly；落点夹 40 m 内） |
-| `Script/Gameplay/Camera/GA_CameraZoom_AS.as` | 带值 1D 轴 → WC3 六档表 → 读写 `CV_BoomOffset`（Vector3d，半值补偿 2×） |
+| `Script/Gameplay/Camera/GA_CameraZoom_AS.as` | 带值 1D 轴 → 六档（`MaxDistance` 1650 → `MinDistance` 1100 线性均分：1650/1540/1430/1320/1210/1100）→ 读写 `CV_BoomOffset`（Vector3d，半值补偿 2×）；两参数由蓝图子类调（原 WC3 原表 1650/1600/1500/1400/1275/1100 非等距，最大偏差 80） |
 | `Script/Gameplay/Camera/GA_CameraEdgeScroll_AS.as` | 鼠标贴视口边缘 → 每帧平移 CommandPawn（OnSpawn 常驻 LocalOnly，不依赖输入）；边缘判定/速度参数/平移逻辑全在本类 `OnEdgeScrollTick`（`UFUNCTION()` 回调） |
 | `Script/Gameplay/AbilityTask/AbilityTask_Tick_AS.as` | 通用 tick 转发任务 `UAbilityTask_Tick_AS`：只做 `SetIsTickingTask(true)` + `TickTask` 广播顶层 `event FOnAbilityTaskTick(DeltaTime)`，无业务逻辑；GA 侧 `OnTick.AddUFunction(this, FName("..."))` 订阅 |
 
@@ -44,7 +44,8 @@ active: true
 | `Camera/CR_SurvivalFollow` | CameraRig：`SetRotationCameraNode(-55.5,0,0, World)` + `OffsetCameraNode(TranslationOffset=CV_BoomOffset, CameraPose)`；Build 已验证 |
 | `Camera/CST_SurvivalCamera` / `CA_SurvivalCamera` | StateTree（激活 `CR_SurvivalFollow`）/ CameraAsset；`B_CommandPawn` CDO 的 `GameplayCameraComponent.CameraReference.CameraAsset = CA_SurvivalCamera` |
 | `Input/IMC_Survival` / `DA_InputConfig_Survival` / `Actions/IA_MoveTo`、`IA_CameraZoom` | 右键 → `InputTag.MoveTo`；滚轮 → `InputTag.WithValue.CameraZoom`（`IA_CameraRotate` / `IA_CameraRotateHold` 为残留映射，能力已删除） |
-| `Abilities/AS_Control` | `UCBAAbilitySet`：`GA_MoveTo_AS`（InputTag.MoveTo）+ `GA_CameraZoom_AS`（InputTag.WithValue.CameraZoom）+ `GA_CameraEdgeScroll_AS`（InputTag 留空，OnSpawn） |
+| `Abilities/AS_Control` | `UCBAAbilitySet`：`GA_MoveTo_AS`（InputTag.MoveTo）+ `GA_CameraZoom`（InputTag.WithValue.CameraZoom）+ `GA_CameraEdgeScroll`（InputTag 留空，OnSpawn）——两个相机 GA 授予的是 `GA_*_AS` 的蓝图子类（代码在 AS 父类） |
+| `Abilities/GA_CameraZoom` / `GA_CameraEdgeScroll` | `GA_CameraZoom_AS` / `GA_CameraEdgeScroll_AS` 的 GameplayAbility 蓝图子类（命名按 `specs/asset-naming.md`），类默认值调参：Zoom=`MaxDistance`、`MinDistance`；EdgeScroll=`EdgeMargin`、`PanSpeed` |
 | `Pawns/B_CommandPawn` | `ACBACommandPawn` 蓝图子类（原 `B_CommandPawn_Builder` 已改名）；`bReplicateMovement = false`；`AbilitySets` 授予见 `AS_Control` |
 | `Data/PDA_Survival` / `Experiences/B_Experience_StrongholdSurvival` / `Maps/L_Stronghold_Whitebox` | PawnClass 指 `B_CommandPawn`，InputConfig 指 `DA_InputConfig_Survival`；PlayerStart pitch 已归零（不再给 ControlRotation 喂初始俯角） |
 

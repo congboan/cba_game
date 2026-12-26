@@ -61,7 +61,7 @@ UE 5.9 Lyra-style 篮球游戏。C++ 主项目 + 插件化框架层 + GameFeatur
 ## 三条硬事实（认知层，不是门禁）
 
 1. **DMC 骨架不可再生**：三个 Skeleton 视为固定资产，换网格只换 mesh 并显式传 `skeleton=<现有骨架>`；重建骨架会让 1,777 段动画断绑。
-2. **编辑器启停纪律**：改完 C++ 必须先停编辑器再启动，禁止 Live Coding（类重载会让组件/接口状态异常）。
+2. **编辑器启停纪律**：改完 C++ 必须先停编辑器再启动，禁止 Live Coding（类重载会让组件/接口状态异常）。**只改 AS 脚本不要重启编辑器**：停 PIE → 保存 → 等 1–3 秒自动 `FullReload`（约 3 s；PIE 中只能 SoftReload，UPROPERTY/UFUNCTION 变更不生效）；仅新增插件 `Script/` 根或启动编译失败才重启，见 `docs/angelscript-hot-reload.md`。
 3. **版本控制分工**：代码（`Source/`、`Plugins/**/Source`、`Config/`、`specs/`、`docs/`）双管于 git + Perforce；资产（`Content/`、`Plugins/**/Content`）只在 Perforce。改代码后两边各提交一次。
 
 ## 工具选路（MCP 优先）
@@ -87,5 +87,7 @@ UE 编辑器内操作走 `ue-editor` MCP，IDE 侧操作走 `rider` MCP。**写 
 ## 其他入口
 
 - 需求文档：`specs/<id>.md`（21 个，按主题命名）
+- 资产 / 类命名规范（前缀清单、AS `_AS` 后缀规则）：`specs/asset-naming.md`
+- AngelScript 热重载（改 AS 不重启；源码依据/流程/例外）：`docs/angelscript-hot-reload.md`
 - 历史决策与踩坑：`.workbuddy/memory/YYYY-MM-DD.md`、`.workbuddy/MEMORY.md`
 - 机制设计史（已停用的 harness）：`harness/README.md`、`harness/decisions.md`

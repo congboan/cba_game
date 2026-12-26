@@ -1,5 +1,8 @@
-// 俯视相机缩放（WC3 六档表）：滚轮在 6 档相机距离之间切换。
-// 数值来自 War3 UI\MiscData.txt [Camera] : Distance = 1650,1600,1500,1400,1275,1100；
+// 俯视相机缩放（WC3 六档）：滚轮在 6 档相机距离之间切换。
+// 可调参数只有两个：MaxDistance（档位 0 最远，默认 1650 cm）/ MinDistance（档位 5 最近，默认 1100 cm），
+// 中间 4 档在两者之间线性均分（实际档位距离 = 1650/1540/1430/1320/1210/1100；WC3 原表
+// 1650/1600/1500/1400/1275/1100 为非等距手工值，最大偏差 80 cm）。
+// 在蓝图子类 GA_CameraZoom 的类默认值里调；
 // AOA（俯角）War3 会随档位变化（304..339），当前 CR_SurvivalFollow 的 SetRotation 还是常量
 // 俯角 -55.5°，只做了距离缩放；角度耦合后续需要给 SetRotation.Rotation 接一条 Rotator3d 相机变量。
 //
@@ -11,6 +14,14 @@ class UGA_CameraZoom_AS : UCBAGameplayAbility_EventRoutedInput
 	// 档位 0 = 最远（1650），5 = 最近（1100）
 	UPROPERTY(Category = "Camera")
 	int CurrentStep = 0;
+
+	// 最远档（档位 0）相机距离（cm）
+	UPROPERTY(Category = "Camera|Zoom")
+	float MaxDistance = 1650.0;
+
+	// 最近档（档位 5）相机距离（cm）
+	UPROPERTY(Category = "Camera|Zoom")
+	float MinDistance = 1100.0;
 
 	UFUNCTION(BlueprintOverride)
 	void ApplyRoutedInput(const FInputActionValue&in InputValue)
@@ -83,16 +94,10 @@ class UGA_CameraZoom_AS : UCBAGameplayAbility_EventRoutedInput
 		CameraVariableTable::SetVector3CameraVariable(Data, Variable, FVector(-HalfDistance, 0.0, 0.0));
 	}
 
+	// 档位 0 = 最远（MaxDistance），5 = 最近（MinDistance），中间线性均分
 	float GetStepDistance(int Step)
 	{
-		switch (Step)
-		{
-			case 0: return 1650.0;
-			case 1: return 1600.0;
-			case 2: return 1500.0;
-			case 3: return 1400.0;
-			case 4: return 1275.0;
-			default: return 1100.0;
-		}
+		float Alpha = float(Step) / 5.0;
+		return MaxDistance + (MinDistance - MaxDistance) * Alpha;
 	}
 };
