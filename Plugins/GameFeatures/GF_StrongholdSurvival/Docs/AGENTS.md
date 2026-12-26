@@ -15,7 +15,7 @@
 | `Experiences/B_Experience_StrongholdSurvival` | Match Experience（PawnClass → `B_CommandPawn`，InputConfig → `DA_InputConfig_Survival`） |
 | `Maps/L_Stronghold_Whitebox` | 白盒地图（地面 / 核心位 / 出怪口） |
 | `Pawns/B_CommandPawn` | `ACBACommandPawn` 蓝图子类（不可见指挥壳；`bReplicateMovement=false`；挂 `UGameplayCameraComponent` → `CA_SurvivalCamera`） |
-| `Abilities/AS_Control` | 控制能力集：`GA_MoveTo_AS` / `GA_CameraZoom_AS` / `GA_CameraEdgeScroll_AS`（AS 脚本在项目层 `Script/Gameplay/{Control,Camera}/*_AS.as`） |
+| `Abilities/AS_Control` | 控制能力集：`GA_MoveTo_AS` / `GA_CameraZoom_AS` / `GA_CameraEdgeScroll_AS`（AS 脚本在项目层 `Script/Gameplay/{Control,Camera}/*_AS.as`；边缘推屏用通用 `Script/Gameplay/AbilityTask/AbilityTask_Tick_AS.as` 转发 tick） |
 | `Camera/` | `VC_SurvivalCamera`（`CV_BoomOffset`）、`CR_SurvivalFollow`、`CST_SurvivalCamera`、`CA_SurvivalCamera` |
 | `Input/` | `IMC_Survival` / `DA_InputConfig_Survival` / `IA_MoveTo` / `IA_CameraZoom` |
 

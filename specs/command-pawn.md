@@ -31,10 +31,10 @@ active: true
 | `Source/cba_game/Public/Gameplay/CBAGameplayTags.h` / `.cpp` | 新增 `InputTag.MoveTo`、`InputTag.WithValue.CameraZoom`（`InputTag.WithValue.CameraRotate` / `WithValue.Move` / `WithValue.Look` / `Jump` 为测试能力遗留 tag） |
 | `Script/Gameplay/Control/GA_MoveTo_AS.as` | 右键 → `DeprojectMousePositionToWorld` → 与 Avatar 水平面求交 → `SetMoveTarget`（LocalOnly；落点夹 40 m 内） |
 | `Script/Gameplay/Camera/GA_CameraZoom_AS.as` | 带值 1D 轴 → WC3 六档表 → 读写 `CV_BoomOffset`（Vector3d，半值补偿 2×） |
-| `Script/Gameplay/Camera/GA_CameraEdgeScroll_AS.as` | 鼠标贴视口边缘 → 每帧平移 CommandPawn（OnSpawn 常驻 LocalOnly，不依赖输入） |
-| `Script/Gameplay/Camera/AbilityTask_CameraEdgeScroll_AS.as` | `UAngelscriptAbilityTask` 的 tick 任务（`SetIsTickingTask` + `TickTask`），由 `GA_CameraEdgeScroll_AS` 持有 |
+| `Script/Gameplay/Camera/GA_CameraEdgeScroll_AS.as` | 鼠标贴视口边缘 → 每帧平移 CommandPawn（OnSpawn 常驻 LocalOnly，不依赖输入）；边缘判定/速度参数/平移逻辑全在本类 `OnEdgeScrollTick`（`UFUNCTION()` 回调） |
+| `Script/Gameplay/AbilityTask/AbilityTask_Tick_AS.as` | 通用 tick 转发任务 `UAbilityTask_Tick_AS`：只做 `SetIsTickingTask(true)` + `TickTask` 广播顶层 `event FOnAbilityTaskTick(DeltaTime)`，无业务逻辑；GA 侧 `OnTick.AddUFunction(this, FName("..."))` 订阅 |
 
-> AS 脚本目录约定：项目层按机制域分（`Script/Gameplay/<域>/`，如 `Control`、`Camera`）；GF 专属放 `<GF>/Script/<玩法名>/`（如 `GF_ActionGameTest/Script/ActionGame/`）；文件名/类名统一加 `_AS` 后缀。
+> AS 脚本目录约定：项目层按机制域分（`Script/Gameplay/<域>/`，如 `Control`、`Camera`、`AbilityTask`（通用能力任务））；GF 专属放 `<GF>/Script/<玩法名>/`（如 `GF_ActionGameTest/Script/ActionGame/`）；文件名/类名统一加 `_AS` 后缀。
 
 ## 已落地资产（`GF_StrongholdSurvival` 内容，编辑器）
 
@@ -51,7 +51,7 @@ active: true
 ## 验收
 
 - [x] `cba_gameEditor` 目标编译通过（含 `CBACommandPawn`、`CBAGameplayAbility::OnGiveAbility`、`CBAMoverInputComponent` 改动）
-- [x] AngelScript 编译 0 error（`GA_MoveTo_AS` / `GA_CameraZoom_AS` / `GA_CameraEdgeScroll_AS` / `AbilityTask_CameraEdgeScroll_AS`）
+- [x] AngelScript 编译 0 error（`GA_MoveTo_AS` / `GA_CameraZoom_AS` / `GA_CameraEdgeScroll_AS` / `AbilityTask_Tick_AS`）
 - [x] PIE：`B_CommandPawn_C` 授予三个控制 GA；镜头 `(-934.57, -800, 1509.8)` pitch -55.5；滚轮 +1 → 距离 1650→1600
 - [ ] PIE 手动验证：右键点地移动、鼠标贴边推屏
 - [ ] Listen Server（主机 + 1 非房主客户端）：客户端点地移动，服务端位置一致
