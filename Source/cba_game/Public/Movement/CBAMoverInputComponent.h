@@ -49,6 +49,28 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "CBA|Mover")
 	void SetOrientationIntent(const FVector& WorldDirection);
 
+	/**
+	 * 点地移动目标（世界空间；只有 XY 参与解算，右键 GA_MoveTo 写入）。
+	 *
+	 * 目标只在**本地输入生产者**里有效：ProduceInput 每模拟步按「Pawn → 目标」的
+	 * XY 方向生成世界空间意图，进入 Mover 的 InputCmd 再复制给服务器
+	 * （服务器消费的是 InputCmd 里的方向，不是这个点）。因此本字段**不是复制属性**。
+	 *
+	 * 到达距离 `AcceptanceRadius` 内 → 自动清目标并停步；非零的 `SetMoveIntent`
+	 * （轴输入）会取消点地目标；`SetMoveVelocity` 非零期间速度优先（不会丢目标）。
+	 */
+	UFUNCTION(BlueprintCallable, Category = "CBA|Mover")
+	void SetMoveTarget(const FVector& WorldLocation, float InAcceptanceRadius = 30.0f);
+
+	UFUNCTION(BlueprintCallable, Category = "CBA|Mover")
+	void ClearMoveTarget();
+
+	UFUNCTION(BlueprintPure, Category = "CBA|Mover")
+	bool HasMoveTarget() const { return bHasMoveTarget; }
+
+	UFUNCTION(BlueprintPure, Category = "CBA|Mover")
+	FVector GetMoveTarget() const { return MoveTarget; }
+
 	//~ Begin IMoverInputProducerInterface
 	virtual void ProduceInput_Implementation(int32 SimTimeMs, FMoverInputCmdContext& InputCmdResult) override;
 	//~ End IMoverInputProducerInterface
@@ -71,4 +93,11 @@ private:
 
 	/** 最近一次有效的朝向意图，供 bMaintainLastInputOrientation 使用 */
 	FVector LastAffirmativeOrientationIntent = FVector::ZeroVector;
+
+	/** 点地目标（世界空间，仅本地输入生产者写） */
+	FVector MoveTarget = FVector::ZeroVector;
+
+	float MoveTargetAcceptanceRadius = 30.0f;
+
+	bool bHasMoveTarget = false;
 };

@@ -9,9 +9,9 @@ Target：`cba_game` / `cba_gameEditor`
 
 | 目录 | 内容 |
 |---|---|
-| `Public/Private/Pawn/` | `CBAPawnBase`、`CBAPawnWithAbilities`、`CBAPawnMover`、`CBACharacterCMC`、`CBAPawnComponent_Hero` —— Pawn 基类与 Hero 组件 |
-| `Public/Private/Movement/` | `CBACharacterMovementComponent`（CMC 路径）、`CBAMoverInputComponent`（Mover 路径）—— 双轨移动 |
-| `Public/Private/AbilitySystem/` | `CBAAbilitySystemComponent`、`CBAGameplayAbility`、`CBAAbilitySet`、`CBAGameplayAbility_EventRoutedInput`、`CBAGameplayAbility_FromInventory` / `_FromEquipment`（读 Spec.SourceObject）、`CBAInventoryFragment_GrantAbilities`（物品授予技能片段，自 InventoryFramework 迁入） |
+| `Public/Private/Pawn/` | `CBAPawnBase`、`CBAPawnWithAbilities`、`CBAPawnMover`、`CBACharacterCMC`、`CBAPawnComponent_Hero`、`CBACommandPawn`（不可见指挥壳：自持 ASC + `UGameplayCameraComponent` + AbilitySets，**无移动组件**；`bReplicateMovement=false` 在蓝图 CDO 关） |
+| `Public/Private/Movement/` | `CBACharacterMovementComponent`（CMC 路径）、`CBAMoverInputComponent`（Mover 路径：`SetMoveTarget` 点地目标 + 仅 Yaw 的轴意图转世界）—— 双轨移动 |
+| `Public/Private/AbilitySystem/` | `CBAAbilitySystemComponent`、`CBAGameplayAbility`（`OnGiveAbility` 补 `OnSpawn` 自动激活）、`CBAAbilitySet`、`CBAGameplayAbility_EventRoutedInput`、`CBAGameplayAbility_FromInventory` / `_FromEquipment`（读 Spec.SourceObject）、`CBAInventoryFragment_GrantAbilities`（物品授予技能片段，自 InventoryFramework 迁入） |
 | `Public/Private/GameModes/` | `CBAGameMode`、`CBAGameState` |
 | `Public/Private/Animation/` | `CBAAnimInstance_MotionMatching` —— 运动匹配动画实例 |
 | `Public/Private/Gameplay/` | `CBAGameplayTags` —— 原生 GameplayTag 声明 |

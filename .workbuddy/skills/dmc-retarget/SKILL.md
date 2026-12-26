@@ -105,17 +105,16 @@ exec(compile(open(p, encoding='utf-8').read(), p, 'exec'))
 导入 1665（Nero 568 / Dante 764 / Vergil 333）；缺 3 个确定性死循环
 （`pl0000_gt_jabara_013`、`pl0100_basic_004`、`pl0100_special_021`）。
 
-## 覆盖缺口（先认清边界，别虚构门禁）
+## 验收边界（先认清，别虚构门禁）
 
-产物是 FBX，验证跑在 Blender 进程里，`pre_write` 看不到这条路径。因此：
+2026-12-13 治理层移除后，`checks/` 下的门禁脚本与 hook 已不存在（`checks/` 目录为空）。
+所以这里**没有任何机械门禁**，全靠流程：
 
-- **能做成硬门禁**的只有事后指标：本 skill 的 `pre_commit` 门禁读
-  `scripts/verify_rig_anim.py` 落盘的 `Saved/dmc_retarget_verify.json`，
-  报告缺失 → abstain，`status != pass` 或报告比 FBX 旧 → deny。
-- **做不成门禁**的：解包出来的 motlist 是否选对、骨架层是否正确、
+- 每次烘焙后必须跑 `scripts/verify_rig_anim.py`，看它落盘的 `Saved/dmc_retarget_verify.json`
+  是否 `status=pass` 且比对应 FBX 新；不跑就等于没验证。
+- 脚本管不到的：解包出来的 motlist 是否选对、骨架层是否正确、
   Blender 脚本自身逻辑、UE 里实际观感、布料骨是否覆盖整件大衣。
   这些只能靠验证脚本的数值 + 渲染对比 + 人工看一眼。
-- 不要因为写了 YAML 就把上面第二类说成机械强制。
 
 ## 环境依赖与数据链（换机器 / 新 session 先读这一节）
 
@@ -220,7 +219,7 @@ natives/x64/character/player/pl0000_nero/pl0000_08_humanarm/pl0000_08.mesh.18082
 | `scripts/gen_cloth_bones.py` | 按角色生成布料骨 → `mannequin_bones.json` 的 `cloth_by_role` |
 | `scripts/retarget_char.py` | 烘焙世界空间增量动画 → `<Anim>.fbx` |
 | `scripts/bake_all.py` | 全量烘焙驱动：扫 per-motion glb → 并发布 Blender 进程跑 `retarget_char.py` → 断点续跑 + 分片 |
-| `scripts/verify_rig_anim.py` | 五道门禁，落盘验证报告（`pre_commit` 门禁的证据） |
+| `scripts/verify_rig_anim.py` | 五道门禁，落盘验证报告（验收依据） |
 | `scripts/render_check.py` | 全身三联对比：源 clip / 同网格 GT / 重定向 |
 | `scripts/render_wrist.py` | 手腕三视图，机位按关节世界坐标对齐 |
 | `scripts/probe_clothweight.py` | 统计哪些布料骨真正带权重 |
@@ -340,7 +339,7 @@ Nero 的单 part clip 实测 **0.00°**，完全不触发，重建后逐字不�
 blender -b --python <skill_dir>/scripts/verify_rig_anim.py -- "<src.glb>" "<out.fbx>" "<char.glb>"
 ```
 
-输出同时落盘 `<DMC5_BUILD_DIR>/Saved/dmc_retarget_verify.json`（`pre_commit` 门禁的证据）。
+输出同时落盘 `<DMC5_BUILD_DIR>/Saved/dmc_retarget_verify.json`（验收依据，见「验收边界」）。
 
 | 门禁 | 判据 | Nero / Dante 实测 |
 |---|---|---|

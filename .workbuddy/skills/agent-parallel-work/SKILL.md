@@ -10,8 +10,8 @@ description: 多 agent 并行的切分原则、可并行判定、角色映射与
 1. **prompt 极短**：完整上下文
    由文件/spec 传递，禁止贴规范正文；短 prompt 亦降低上下文占用。
    （原「hook stdin 430 列截断」归因已作废，见 ADR 2026-09-10）
-2. **批末编译**：PostToolUse 自动编译已移除（ADR 2026-09-10）。一批全部结束后，由主 agent
-   显式跑一次 `build_editor.py`；编译责任不下放给 subagent。
+2. **批末编译**：一批全部结束后，由主 agent 用 Rider MCP（`xdebug_start_debugger_session`）编译一次；
+   编译责任不下放给 subagent。
 3. **写集互斥**：并行组之间写集两两不交，含同一文件的不同部分。
 
 ## 并行单位
@@ -64,7 +64,7 @@ Reviewer 用 Explore 是唯一能机械保证只读的手段（Explore 无写工
 
 1. 唯一真相源写入：接口签名、Row 字段、tag 常量表
 2. 跨任务裁决：接口／命名冲突
-3. 治理控制面：state、spec、`.workbuddy/skills`、`harness/scripts`、build 指纹
+3. 治理控制面：`.workbuddy/skills`、`.workbuddy/memory`、`specs`、`AGENTS.md`
 4. 需全局视野的重构
 5. 接口尚未冻结时的任何下游任务
 
@@ -75,7 +75,7 @@ Reviewer 用 Explore 是唯一能机械保证只读的手段（Explore 无写工
 
 ## 汇总
 
-主 agent 逐组核实产出（读实际文件、跑门禁），不信任 agent 自述；结果落主回复。
+主 agent 逐组核实产出（读实际文件、核对改动路径），不信任 agent 自述；结果落主回复。
 
 ## 反模式（禁止并行）
 
@@ -84,9 +84,10 @@ Reviewer 用 Explore 是唯一能机械保证只读的手段（Explore 无写工
 
 ## 与门禁的关系
 
-本 skill 声明 1 条 deny 约束 `workflow.parallel.subagent-write-scope`：subagent 的 `pre_write`
-必须落在 spec 的 `parallel_write_sets` 内。Harness 门禁对主 agent 与 subagent 统一生效
-（PreToolUse 与 PostToolUse 均已 2026-09-10 实证）；hook payload 带 `agent_type`／`agent_id`
-可区分调用者。故「子 agent 越界写入」已是机械门禁；组间互斥仍靠主 agent 的分批计划
-（认知约束）。
+2026-12-13 治理层移除后，`workflow.parallel.subagent-write-scope` 等 hook 门禁已不存在。
+「子 agent 越界写入」现在**没有机械门禁**，只能靠：
+- 主 agent 在 spawn 前把写集（writes）写明给每个 subagent；
+- 汇总时逐个核实实际改动路径是否落在声明的写集内。
+
+组间互斥仍靠主 agent 的分批计划（认知约束）。
 AI 遵守 root skill 全部硬约束。

@@ -48,6 +48,17 @@ protected:
 		const FGameplayAbilityActivationInfo ActivationInfo,
 		const FGameplayEventData* TriggerEventData) override;
 
+	/**
+	 * 授予钩子：对齐 LyraGameplayAbility::OnGiveAbility（LyraGameplayAbility.cpp:174-181）。
+	 * AAF 的 OnSpawn/OnAvatarSet 自动激活只挂在 OnAvatarSet 上，而 CommandPawn 是先
+	 * InitAbilityActorInfo 再授予（授予时 ASC 还没有 GA，OnAvatarSet 不会被调），
+	 * 所以这里在授予后对 OnSpawn 策略补一次转发（服务器 GiveAbility 与客户端复制
+	 * spec 的 GameplayAbilityTypes.cpp:296 都会走到 OnGiveAbility）。
+	 */
+	virtual void OnGiveAbility(
+		const FGameplayAbilityActorInfo* ActorInfo,
+		const FGameplayAbilitySpec& Spec) override;
+
 	virtual void EndAbility(
 		const FGameplayAbilitySpecHandle Handle,
 		const FGameplayAbilityActorInfo* ActorInfo,

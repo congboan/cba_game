@@ -99,6 +99,23 @@ void UCBAGameplayAbility::ActivateAbility(
 	Super::ActivateAbility(Handle, ActorInfo, ActivationInfo, TriggerEventData);
 }
 
+void UCBAGameplayAbility::OnGiveAbility(
+	const FGameplayAbilityActorInfo* ActorInfo,
+	const FGameplayAbilitySpec& Spec)
+{
+	Super::OnGiveAbility(ActorInfo, Spec);
+
+	// OnSpawn 策略：授予后立即尝试激活（对齐 Lyra）。
+	// 转发给 AAF 的 OnAvatarSet —— 它内部已有策略判断、Spec.IsActive 防重入、
+	// Avatar 存活检查，以及 LocalOnly/LocalPredicted 只在本地控制端激活的判定。
+	// 客户端若在 ActorInfo 尚未就绪时复制到 spec，这里会静默跳过，
+	// 等之后的 SetAvatarActor 再触发 OnAvatarSet（AbilitySystemComponent_Abilities.cpp:183-203）补齐。
+	if (ActivationPolicy == EAssemblyAbilityActivationPolicy::OnSpawn)
+	{
+		OnAvatarSet(ActorInfo, Spec);
+	}
+}
+
 void UCBAGameplayAbility::EndAbility(
 	const FGameplayAbilitySpecHandle Handle,
 	const FGameplayAbilityActorInfo* ActorInfo,

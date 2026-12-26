@@ -228,7 +228,7 @@
 			"Enabled": true
 		},
 		{
-			"Name": "GF_OutpostSurvival",
+			"Name": "GF_StrongholdSurvival",
 			"Enabled": true
 		},
 		{
@@ -281,6 +281,10 @@
 		},
 		{
 			"Name": "AnimationLocomotionLibrary",
+			"Enabled": true
+		},
+		{
+			"Name": "AngelscriptGAS",
 			"Enabled": true
 		}
 	]

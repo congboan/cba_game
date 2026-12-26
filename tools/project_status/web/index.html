@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cba_game · 项目状态</title>
+<style>
+:root{
+  --bg:#0e1116; --panel:#151a22; --panel2:#1a2029; --line:#283040; --line2:#333d50;
+  --text:#e6ebf2; --muted:#8b96a8; --dim:#5f6b7e;
+  --accent:#6ea8fe; --green:#4ade80; --amber:#fbbf24; --red:#f87171; --purple:#a78bfa; --cyan:#22d3ee;
+  --mono:"JetBrains Mono",Consolas,"Cascadia Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text)}
+body{font:14px/1.5 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;padding:22px 24px 60px}
+a{color:var(--accent);text-decoration:none}
+code,.mono{font-family:var(--mono);font-size:12px}
+.wrap{max-width:1320px;margin:0 auto}
+.dim{color:var(--dim)} .muted{color:var(--muted)}
+
+/* top */
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.top h1{margin:0;font-size:21px;font-weight:650;letter-spacing:.2px}
+.top h1 .sub{color:var(--muted);font-weight:400;font-size:15px;margin-left:8px}
+.meta{color:var(--muted);font-size:12px;margin-top:4px}
+.meta b{color:var(--text);font-weight:500}
+.actions{display:flex;align-items:center;gap:10px}
+.ro{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+button#refresh{background:var(--panel2);color:var(--text);border:1px solid var(--line2);border-radius:8px;padding:7px 16px;font-size:13px;cursor:pointer;transition:.15s}
+button#refresh:hover{border-color:var(--accent);color:var(--accent)}
+button#refresh:disabled{opacity:.5;cursor:default}
+
+/* kpi */
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-top:16px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
+.kpi .k{font-size:11px;color:var(--muted);letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi .v{font-size:21px;font-weight:650;margin-top:2px;font-variant-numeric:tabular-nums}
+.kpi .v small{font-size:12px;color:var(--muted);font-weight:400}
+.kpi .d{font-size:11px;color:var(--dim);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* sections */
+section{margin-top:22px}
+.sec-h{display:flex;align-items:baseline;gap:10px;margin:0 0 10px;flex-wrap:wrap}
+.sec-h h2{margin:0;font-size:15px;font-weight:600;padding-left:10px;border-left:3px solid var(--accent);line-height:1.2}
+.sec-h .cnt{color:var(--muted);font-size:12px}
+.sec-h .path{color:var(--dim);font-size:11px;font-family:var(--mono);margin-left:auto}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.warn{color:var(--amber);background:rgba(251,191,36,.07);border:1px solid rgba(251,191,36,.25);border-radius:8px;padding:8px 12px;font-size:12px}
+.err{color:var(--red);background:rgba(248,113,113,.08);border:1px solid rgba(248,113,113,.3);border-radius:10px;padding:12px 14px;font-size:13px;margin-top:14px}
+.hint{color:var(--dim);font-size:12px;padding:16px;text-align:center}
+.sub-empty{color:var(--dim);font-size:12px;padding:2px 0}
+
+/* flags / badges / progress */
+.flag{display:inline-block;font-size:10.5px;line-height:16px;padding:0 6px;border-radius:4px;border:1px solid;font-weight:500;vertical-align:1px;white-space:nowrap}
+.flag.f{color:var(--purple);border-color:rgba(167,139,250,.45);background:rgba(167,139,250,.12)}
+.flag.a{color:var(--green);border-color:rgba(74,222,128,.4);background:rgba(74,222,128,.08)}
+.flag.p{color:var(--cyan);border-color:rgba(34,211,238,.35);background:rgba(34,211,238,.07)}
+.badge{display:inline-block;font-size:11px;padding:1px 8px;border-radius:999px;border:1px solid;white-space:nowrap}
+.b-draft{color:var(--amber);border-color:rgba(251,191,36,.35);background:rgba(251,191,36,.08)}
+.b-confirmed{color:var(--accent);border-color:rgba(110,168,254,.35);background:rgba(110,168,254,.08)}
+.b-done{color:var(--green);border-color:rgba(74,222,128,.35);background:rgba(74,222,128,.08)}
+.b-other{color:var(--muted);border-color:var(--line2)}
+.pbar{display:inline-block;width:70px;height:5px;background:var(--panel2);border-radius:3px;overflow:hidden;vertical-align:middle;margin-right:7px;border:1px solid var(--line)}
+.pbar>i{display:block;height:100%;background:linear-gradient(90deg,#3b82f6,#22d3ee)}
+.pfrac{font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
+.pfrac b{color:var(--text)}
+.bar{height:5px;border-radius:4px;background:var(--panel2);overflow:hidden;margin-bottom:8px}
+.bar>i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#3b82f6,#22d3ee)}
+
+/* checkbox lists */
+.chk{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.chk li{display:flex;align-items:flex-start;gap:8px;font-size:12.5px;line-height:1.45;color:var(--text)}
+.chk li .box{flex:0 0 15px;width:15px;height:15px;border-radius:4px;border:1.5px solid var(--line2);margin-top:1px;font-size:11px;line-height:13px;text-align:center;color:#0b0f14;background:transparent}
+.chk li.done .box{background:var(--green);border-color:var(--green)}
+.chk li.done .txt{color:var(--muted)}
+.chk.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 22px}
+
+/* focus / active cards */
+.fcard{background:linear-gradient(180deg,rgba(167,139,250,.07),rgba(21,26,34,0) 58%),var(--panel);border:1px solid rgba(167,139,250,.35);border-radius:12px;padding:14px 16px;margin-bottom:10px}
+.fcard-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.fid{font-family:var(--mono);font-size:12px;color:var(--accent)}
+.ftitle{font-size:16px;font-weight:650;margin:5px 0 3px}
+.fmeta{color:var(--muted);font-size:11.5px;margin-bottom:8px}
+.acard-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.acard{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 13px;min-width:0}
+.acard .ah{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.acard .atitle{font-weight:600;font-size:13px;margin:5px 0 2px}
+.acard .ameta{color:var(--muted);font-size:11px;margin:0 0 7px}
+details{margin-top:9px}
+details summary{cursor:pointer;color:var(--muted);font-size:11.5px;user-select:none}
+details summary:hover{color:var(--accent)}
+details[open]>summary{margin-bottom:8px}
+.detail-box{border-top:1px dashed var(--line);padding-top:9px}
+.sec-block{margin-bottom:11px}
+.sec-block:last-child{margin-bottom:0}
+.sec-name{font-size:11.5px;font-weight:600;color:var(--muted);margin-bottom:4px;display:flex;gap:8px;align-items:center}
+.sec-name .sec-n{font-family:var(--mono);font-size:10.5px;color:var(--dim);font-weight:400}
+
+/* systems grid */
+.sys-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mod{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.mod.done{border-color:rgba(74,222,128,.35)}
+.mod-h{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.mod-h .code{font-family:var(--mono);font-size:11px;color:var(--accent);background:rgba(110,168,254,.1);border:1px solid rgba(110,168,254,.25);border-radius:5px;padding:1px 6px}
+.mod-h .name{font-weight:600;font-size:13.5px}
+.mod-h .frac{margin-left:auto;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.mod-h .frac b{color:var(--text);font-weight:600}
+.mod.done .bar>i{background:linear-gradient(90deg,#22c55e,#4ade80)}
+
+/* specs table & tools */
+.spec-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:9px}
+.tabs{display:flex;gap:5px;flex-wrap:wrap}
+.tabin{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:3px 11px;font-size:12px;cursor:pointer;font-family:inherit}
+.tabin:hover{border-color:var(--line2);color:var(--text)}
+.tabin.on{color:#0b0f14;background:var(--accent);border-color:var(--accent);font-weight:600}
+.tabin .n{opacity:.7;font-weight:400;margin-left:4px;font-variant-numeric:tabular-nums}
+#spec-search{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:5px 10px;font-size:12.5px;min-width:170px;flex:0 1 230px;outline:none;font-family:inherit}
+#spec-search:focus{border-color:var(--accent)}
+#spec-count{color:var(--dim);font-size:11.5px;margin-left:auto;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{font-weight:500;color:var(--muted);font-size:11px;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:7px 8px;border-bottom:1px solid rgba(40,48,64,.55);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+td.id{font-family:var(--mono);font-size:11.5px;color:var(--muted);white-space:nowrap}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.t-title{font-weight:600;font-size:12.5px}
+.t-sub{color:var(--dim);font-size:10.5px;font-family:var(--mono);margin-top:1px}
+button.more{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:6px;font-size:11px;padding:2px 8px;cursor:pointer;font-family:inherit;white-space:nowrap}
+button.more:hover{color:var(--accent);border-color:var(--accent)}
+tr.detail-row td{padding:0 8px 11px;border-bottom:1px solid rgba(40,48,64,.55)}
+tr.detail-row:hover{background:transparent}
+
+/* plugins */
+.chip{display:inline-block;font-family:var(--mono);font-size:10.5px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 5px;margin-right:4px;line-height:17px;white-space:nowrap}
+.chip.on{color:var(--green);border-color:rgba(74,222,128,.35)}
+.chip.off{color:var(--dim);border-style:dashed}
+.chip.kind{color:var(--cyan);border-color:rgba(34,211,238,.3)}
+.plugins td.name{font-weight:600;white-space:nowrap}
+.subline{color:var(--muted);font-size:12px;margin-top:10px;border-top:1px dashed var(--line);padding-top:9px;line-height:2}
+
+/* activity */
+.act-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.act{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
+.act h3{margin:0 0 8px;font-size:12.5px;font-weight:600;color:var(--muted);display:flex;gap:8px;align-items:center}
+.act h3 .tag{font-family:var(--mono);font-size:10.5px;color:var(--dim);font-weight:400}
+.act .sub{font-size:11.5px;color:var(--muted);margin-bottom:8px}
+.act .sub b{color:var(--text)}
+.list{list-style:none;margin:0;padding:0}
+.list li{padding:6px 0;border-top:1px solid rgba(40,48,64,.5);font-size:12px;line-height:1.45}
+.list li:first-child{border-top:none;padding-top:0}
+.list .l1{color:var(--text)}
+.list .l2{color:var(--dim);font-family:var(--mono);font-size:10.5px;margin-top:1px}
+.list .cl{font-family:var(--mono);color:var(--purple);font-size:11px;margin-right:6px}
+
+/* build */
+.build-row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;font-size:12px}
+.build-row .dll{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+.build-row .dll b{color:var(--text);font-weight:500}
+
+.foot{margin-top:26px;color:var(--dim);font-size:11.5px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.loading{color:var(--muted);padding:40px 0;text-align:center}
+@media (max-width:1080px){
+  .kpis{grid-template-columns:repeat(3,1fr)}
+  .act-grid{grid-template-columns:1fr}
+  .sys-grid,.acard-grid{grid-template-columns:1fr}
+}
+@media (max-width:640px){
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .chk.cols{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>cba_game <span class="sub">项目状态</span></h1>
+      <div class="meta" id="meta">加载中…</div>
+    </div>
+    <div class="actions">
+      <span class="ro">只读看板</span>
+      <button id="refresh" title="重新扫描磁盘 / git / p4">刷新</button>
+    </div>
+  </div>
+  <div id="app"><div class="loading">正在扫描项目数据…</div></div>
+  <div class="foot">
+    <span>数据每次刷新实时扫描 · 不写任何文件 · 改状态：人或 agent 编辑 <code>specs/*.md</code>（<code>- [ ]</code> ↔ <code>- [x]</code>；frontmatter <code>status:</code> / <code>active: true</code> / <code>focus: true</code>）</span>
+    <span class="mono" id="foot-ts"></span>
+  </div>
+</div>
+
+<script>
+const $app = document.getElementById('app');
+const $meta = document.getElementById('meta');
+const $btn = document.getElementById('refresh');
+let busy = false;
+
+const ui = { d: null, tab: 'all', q: '', expanded: new Set() };
+
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pct = (d, t) => t ? Math.round(d * 100 / t) : 0;
+
+function badge(status){
+  const cls = status === 'draft' ? 'b-draft' : status === 'confirmed' ? 'b-confirmed' : status === 'done' ? 'b-done' : 'b-other';
+  return `<span class="badge ${cls}">${esc(status)}</span>`;
+}
+function isInProgress(s){
+  return s.status !== 'done' && (!!s.focus || !!s.active || (s.checkboxes_done || 0) > 0);
+}
+function chkList(items, cols){
+  return `<ul class="chk${cols ? ' cols' : ''}">` + items.map(it =>
+    `<li class="${it.done ? 'done' : ''}"><span class="box">${it.done ? '✓' : ''}</span><span class="txt">${esc(it.text)}</span></li>`
+  ).join('') + '</ul>';
+}
+function sectionsHTML(sections, cols){
+  if (!sections || !sections.length) return '<div class="sub-empty">该 spec 没有复选框条目（未拆分或纯说明）</div>';
+  return sections.map(sec =>
+    `<div class="sec-block"><div class="sec-name">${esc(sec.section || '（无小节）')}<span class="sec-n">${sec.done}/${sec.total}</span></div>${chkList(sec.items, cols !== false)}</div>`
+  ).join('');
+}
+function pfrac(s){
+  if (!s.checkboxes_total) return '<span class="dim">—</span>';
+  const p = Math.round(s.checkboxes_done * 100 / s.checkboxes_total);
+  return `<span class="pbar"><i style="width:${p}%"></i></span><span class="pfrac"><b>${s.checkboxes_done}</b>/${s.checkboxes_total}</span>`;
+}
+
+/* ── 各版块 HTML ── */
+
+function kpiHTML(d){
+  const s = d.summary, items = d.specs.items;
+  const inprog = items.filter(isInProgress);
+  const focusIds = s.specs_focus || [];
+  const done = (s.specs_by_status || {}).done || 0;
+  const sb = Object.entries(s.specs_by_status || {}).map(([k, v]) => `${k} ${v}`).join(' · ') || '—';
+  return `<div class="kpis">
+    <div class="kpi"><div class="k">系统完成</div><div class="v">${s.systems_done}<small> / ${s.systems_total}</small></div><div class="d">survival-systems.md · ${pct(s.systems_done, s.systems_total)}%</div></div>
+    <div class="kpi"><div class="k">进行中 Specs</div><div class="v">${inprog.length}</div><div class="d">${focusIds.length ? '焦点 ' + esc(focusIds.join(', ')) : '未设 focus'}</div></div>
+    <div class="kpi"><div class="k">已完成 Specs</div><div class="v">${done}</div><div class="d">frontmatter status: done</div></div>
+    <div class="kpi"><div class="k">Specs 总计</div><div class="v">${s.specs_total}</div><div class="d">${esc(sb)}</div></div>
+    <div class="kpi"><div class="k">插件 / GF</div><div class="v">${s.plugins_total}<small> · GF ${s.gamefeature_total}</small></div><div class="d">启用 ${d.plugins.enabled}</div></div>
+    <div class="kpi"><div class="k">P4 opened</div><div class="v">${s.p4_opened === null || s.p4_opened === undefined ? '—' : s.p4_opened}</div><div class="d">${d.activity.git.available ? 'git 脏文件 ' + s.git_dirty : 'git 不可用'}</div></div>
+  </div>`;
+}
+
+function focusHTML(d){
+  const items = d.specs.items;
+  const focus = items.filter(s => s.focus && s.status !== 'done');
+  const focusIds = new Set(focus.map(s => s.id));
+  const others = items.filter(s => isInProgress(s) && !focusIds.has(s.id))
+    .sort((a, b) => (a.mtime < b.mtime ? 1 : a.mtime > b.mtime ? -1 : 0));
+
+  const fHTML = focus.map(s => `<div class="fcard">
+      <div class="fcard-top"><span class="flag f">焦点</span><span class="fid">${esc(s.id)}</span>${badge(s.status)}${s.active ? '<span class="flag a">active</span>' : ''}</div>
+      <div class="ftitle">${esc(s.title)}</div>
+      <div class="fmeta">${esc(s.file)} · 更新 ${esc(s.mtime)} · ${s.checkboxes_done}/${s.checkboxes_total}</div>
+      <div class="bar"><i style="width:${pct(s.checkboxes_done, s.checkboxes_total)}%"></i></div>
+      <details open><summary>明细（${s.checkboxes_done}/${s.checkboxes_total}）</summary>${sectionsHTML(s.sections)}</details>
+    </div>`).join('');
+
+  const oHTML = others.map(s => `<div class="acard">
+      <div class="ah"><span class="fid">${esc(s.id)}</span>${badge(s.status)}${s.active ? '<span class="flag a">active</span>' : '<span class="flag p">有进度</span>'}</div>
+      <div class="atitle">${esc(s.title)}</div>
+      <div class="ameta">${esc(s.mtime)} · ${s.checkboxes_done}/${s.checkboxes_total}</div>
+      <div class="bar"><i style="width:${pct(s.checkboxes_done, s.checkboxes_total)}%"></i></div>
+      <details><summary>明细（${s.checkboxes_done}/${s.checkboxes_total}）</summary>${sectionsHTML(s.sections)}</details>
+    </div>`).join('');
+
+  const empty = (!focus.length && !others.length)
+    ? `<div class="panel hint">当前没有 focus / active spec，也没有带勾选进度的 spec。<br>在 spec 的 frontmatter 加 <code>active: true</code>（可多个）或 <code>focus: true</code>（至多一个）后刷新。</div>`
+    : '';
+
+  return `<section>
+    <div class="sec-h"><h2>焦点 · 进行中</h2><span class="cnt">${focus.length} 焦点 · ${others.length} 其它进行中</span><span class="path">frontmatter: focus / active / status · 有进度=未完成且已勾 &gt; 0</span></div>
+    ${fHTML}${oHTML ? `<div class="acard-grid">${oHTML}</div>` : ''}${empty}
+  </section>`;
+}
+
+function systemsHTML(d){
+  const sys = d.systems, s = d.summary;
+  if (!sys.exists) {
+    return `<section><div class="sec-h"><h2>系统拆分进度</h2></div><div class="warn">未找到 <code>specs/survival-systems.md</code></div></section>`;
+  }
+  const mods = sys.modules.map(m => `<div class="mod ${m.total && m.done === m.total ? 'done' : ''}">
+      <div class="mod-h"><span class="code">${esc(m.id)}</span><span class="name">${esc(m.title)}</span><span class="frac"><b>${m.done}</b>/${m.total}</span></div>
+      <div class="bar"><i style="width:${pct(m.done, m.total)}%"></i></div>
+      ${chkList(m.items, false)}
+    </div>`).join('');
+  return `<section>
+    <div class="sec-h"><h2>系统拆分进度</h2><span class="cnt">${s.systems_done}/${s.systems_total} · ${sys.modules.length} 模块</span><span class="path">${esc(sys.file)}${sys.mtime ? ' · ' + esc(sys.mtime) : ''}</span></div>
+    <div class="sys-grid">${mods}</div>
+  </section>`;
+}
+
+/* ── Specs 明细（tabs / 搜索 / 展开） ── */
+
+function tabCounts(items){
+  const c = { all: items.length, progress: 0, confirmed: 0, draft: 0, done: 0 };
+  for (const s of items) {
+    if (isInProgress(s)) c.progress++;
+    if (c[s.status] !== undefined) c[s.status]++;
+  }
+  return c;
+}
+function filteredSpecs(){
+  const q = ui.q.trim().toLowerCase();
+  let rows = ui.d.specs.items.filter(s => {
+    if (ui.tab === 'progress') return isInProgress(s);
+    if (ui.tab === 'all') return true;
+    return s.status === ui.tab;
+  });
+  if (q) rows = rows.filter(s => s.id.toLowerCase().includes(q) || (s.title || '').toLowerCase().includes(q));
+  const rank = s => s.status === 'done' ? 3 : (s.focus ? 0 : s.active ? 1 : 2);
+  return rows.sort((a, b) => rank(a) - rank(b) || (a.mtime < b.mtime ? 1 : a.mtime > b.mtime ? -1 : 0) || a.id.localeCompare(b.id));
+}
+function rowsHTML(){
+  const rows = filteredSpecs();
+  if (!rows.length) return '<tr><td colspan="6" class="dim" style="padding:18px 8px">没有匹配的 spec</td></tr>';
+  return rows.map(s => {
+    const flags = [
+      s.focus ? '<span class="flag f">焦点</span>' : '',
+      s.active ? '<span class="flag a">active</span>' : '',
+      (isInProgress(s) && !s.focus && !s.active) ? '<span class="flag p">有进度</span>' : ''
+    ].filter(Boolean).join(' ');
+    const open = ui.expanded.has(s.id);
+    const row = `<tr>
+      <td class="id">${esc(s.id)}</td>
+      <td><div class="t-title">${esc(s.title)} ${flags}</div><div class="t-sub">${esc(s.file)}${s.created ? ' · ' + esc(s.created) : ''}</div></td>
+      <td>${badge(s.status)}</td>
+      <td>${pfrac(s)}</td>
+      <td class="num muted">${esc(s.mtime)}</td>
+      <td class="num"><button class="more" data-exp="${esc(s.id)}">${open ? '收起 ▴' : '明细 ▾'}</button></td>
+    </tr>`;
+    if (!open) return row;
+    return row + `<tr class="detail-row"><td colspan="6"><div class="detail-box">${sectionsHTML(s.sections)}</div></td></tr>`;
+  }).join('');
+}
+function renderSpecRows(){
+  const tb = document.getElementById('spec-rows');
+  if (!tb || !ui.d) return;
+  tb.innerHTML = rowsHTML();
+  const cnt = document.getElementById('spec-count');
+  if (cnt) cnt.textContent = `显示 ${filteredSpecs().length} / ${ui.d.specs.items.length}`;
+}
+function specsPanelHTML(){
+  const c = tabCounts(ui.d.specs.items);
+  const tabs = [['all', '全部', c.all], ['progress', '进行中', c.progress], ['confirmed', 'confirmed', c.confirmed], ['draft', 'draft', c.draft], ['done', 'done', c.done]];
+  return `<div class="panel">
+    <div class="spec-tools">
+      <div class="tabs">${tabs.map(([k, l, n]) => `<button class="tabin ${ui.tab === k ? 'on' : ''}" data-tab="${k}">${l}<span class="n">${n}</span></button>`).join('')}</div>
+      <input id="spec-search" type="search" placeholder="搜索 id / 标题…" value="${esc(ui.q)}">
+      <span id="spec-count"></span>
+    </div>
+    <table class="spec-table">
+      <thead><tr><th style="width:170px">id</th><th>标题</th><th style="width:86px">status</th><th style="width:170px">复选框进度</th><th style="width:118px">更新</th><th style="width:76px"></th></tr></thead>
+      <tbody id="spec-rows"></tbody>
+    </table>
+  </div>`;
+}
+function renderSpecsPanel(){
+  const el = document.getElementById('specs-panel');
+  if (!el || !ui.d) return;
+  el.innerHTML = specsPanelHTML();
+  renderSpecRows();
+}
+
+/* ── 其它版块 ── */
+
+function pluginsHTML(d){
+  const pl = d.plugins;
+  const rows = pl.items.map(p => `<tr>
+    <td class="name">${esc(p.name)}</td>
+    <td><span class="chip kind">${esc(p.kind)}</span></td>
+    <td>${p.state === 'on' ? '<span class="chip on">显式启用</span>'
+       : p.state === 'default' ? '<span class="chip on">默认启用</span>'
+       : p.state === 'off' ? '<span class="chip off">uproject 停用</span>'
+       : '<span class="chip off">未列出（依赖带入）</span>'}${p.explicit_loaded ? '<span class="chip">Explicit</span>' : ''}</td>
+    <td>${p.has_source ? `<span class="chip">Source·${p.modules}</span>` : ''}${p.has_content ? '<span class="chip">Content</span>' : ''}${p.has_docs ? '<span class="chip">Docs</span>' : ''}</td>
+  </tr>`).join('');
+  return `<section>
+    <div class="sec-h"><h2>项目结构 · 插件与模块</h2><span class="cnt">${d.summary.plugins_total} 个插件 · GF ${d.summary.gamefeature_total}</span><span class="path">Plugins/**/*.uplugin · cba_game.uproject</span></div>
+    <div class="panel"><table class="plugins">
+      <thead><tr><th>插件</th><th>类型</th><th>状态</th><th>结构</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="4" class="dim">未发现 .uplugin</td></tr>'}</tbody>
+    </table>
+    <div class="subline">Source 模块：${(pl.source_modules || []).map(m => `<span class="chip">${esc(m)}</span>`).join('') || '—'}
+      &nbsp;·&nbsp; Script AS：${(pl.script_files || []).length} 个
+      ${(pl.script_files || []).slice(0, 8).map(f => `<span class="chip">${esc(f.split('/').pop())}</span>`).join('')}</div>
+    </div>
+  </section>`;
+}
+
+function activityHTML(d){
+  const g = d.activity.git, p4 = d.activity.p4, mem = d.activity.memory;
+  const gitHtml = g.available
+    ? `<ul class="list">${(g.commits || []).map(c => `<li><div class="l1">${esc(c.subject)}</div><div class="l2">${esc(c.hash)} · ${esc(c.date)}</div></li>`).join('') || '<li class="muted">无提交</li>'}</ul>`
+    : `<div class="warn">${esc(g.error || 'git 不可用')}</div>`;
+  const p4Html = p4.available
+    ? `<div class="sub">opened：<b>${p4.opened}</b> ${Object.entries(p4.opened_by_change || {}).map(([k, v]) => `<span class="chip">${esc(k)} ×${v}</span>`).join('')}</div>
+       <ul class="list">${(p4.changes || []).map(c => `<li><div class="l1"><span class="cl">CL ${c.change}</span>${esc(c.desc || '（无描述）')}</div><div class="l2">${esc(c.date)} · ${esc(c.user)}</div></li>`).join('') || '<li class="muted">无 change</li>'}</ul>`
+    : `<div class="warn">${esc(p4.error || 'p4 不可用')}</div>`;
+  const memHtml = `<div class="sub">共 <b>${mem.total}</b> 篇日志</div>
+    <ul class="list">${(mem.latest || []).map(m => `<li><div class="l1 mono">${esc(m.name)}</div><div class="l2">${esc(m.mtime)} · ${(m.size / 1024).toFixed(1)} KB</div></li>`).join('') || '<li class="muted">无</li>'}</ul>`;
+  return `<section>
+    <div class="sec-h"><h2>最近活动</h2><span class="cnt">git · p4 · memory</span></div>
+    <div class="act-grid">
+      <div class="act"><h3>Git <span class="tag">${esc(g.branch || '')}</span></h3>${gitHtml}</div>
+      <div class="act"><h3>Perforce <span class="tag">cba_game_main</span></h3>${p4Html}</div>
+      <div class="act"><h3>Memory 日志 <span class="tag">.workbuddy/memory</span></h3>${memHtml}</div>
+    </div>
+  </section>`;
+}
+
+function buildHTML(d){
+  const b = d.build, dlls = b.dlls || [];
+  return `<section>
+    <div class="sec-h"><h2>构建状态</h2><span class="cnt">Binaries · Saved</span></div>
+    <div class="panel"><div class="build-row">
+      ${dlls.map(x => `<span class="dll"><b>${esc(x.name)}</b> · ${esc(x.mtime)} · ${x.size_kb} KB</span>`).join('') || '<span class="muted">无 Binaries/Win64/UnrealEditor-*.dll</span>'}
+      <span class="dll">harness_last_build：${b.harness_last_build.exists ? `<b>存在</b>（${esc(b.harness_last_build.mtime)}）` : '不存在'}</span>
+    </div></div>
+  </section>`;
+}
+
+/* ── 总装 ── */
+
+function render(d){
+  ui.d = d;
+  const ids = new Set(d.specs.items.map(s => s.id));
+  ui.expanded = new Set([...ui.expanded].filter(id => ids.has(id)));
+  $meta.innerHTML = `生成于 <b>${esc(d.generated_at)}</b> · 分支 <b>${esc((d.activity.git && d.activity.git.branch) || '—')}</b> · 数据源：specs / git / p4 / memory / 文件系统`;
+  $app.innerHTML = `
+    ${kpiHTML(d)}
+    ${focusHTML(d)}
+    ${systemsHTML(d)}
+    <section>
+      <div class="sec-h"><h2>Specs 明细</h2><span class="cnt">${d.specs.total} 份 · 点「明细」展开逐条复选框</span><span class="path">specs/*.md</span></div>
+      <div id="specs-panel"></div>
+    </section>
+    ${pluginsHTML(d)}
+    ${activityHTML(d)}
+    ${buildHTML(d)}`;
+  renderSpecsPanel();
+  document.getElementById('foot-ts').textContent = 'scan ' + d.generated_at;
+}
+
+/* 事件委托：tab / 展开 / 搜索 —— 只改浏览器内视图，不写盘 */
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-tab]');
+  if (t && ui.d) { ui.tab = t.getAttribute('data-tab'); renderSpecsPanel(); return; }
+  const b = e.target.closest('[data-exp]');
+  if (b && ui.d) {
+    const id = b.getAttribute('data-exp');
+    if (ui.expanded.has(id)) ui.expanded.delete(id); else ui.expanded.add(id);
+    renderSpecRows();
+  }
+});
+document.addEventListener('input', e => {
+  if (e.target && e.target.id === 'spec-search' && ui.d) { ui.q = e.target.value; renderSpecRows(); }
+});
+
+async function load(){
+  if (busy) return;
+  busy = true; $btn.disabled = true; $btn.textContent = '刷新中…';
+  try {
+    const r = await fetch('/api/overview', {cache: 'no-store'});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    render(await r.json());
+  } catch (e) {
+    $app.innerHTML = `<div class="err">读取 <code>/api/overview</code> 失败：${esc(e.message)}<br>请确认本地服务在运行：<code>python tools/project_status/server.py</code></div>`;
+  } finally {
+    busy = false; $btn.disabled = false; $btn.textContent = '刷新';
+  }
+}
+$btn.addEventListener('click', load);
+load();
+</script>
+</body>
+</html>

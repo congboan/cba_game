@@ -15,6 +15,8 @@ public class cba_game : ModuleRules
 			"ExperienceFrameworkRuntime", "ModularGameplay", "ModularGameplayActors",
 			// 移动方案：Mover（PoseSearch 由 Mover.uplugin 传递依赖带起）
 			"Mover", "PoseSearch",
+			// CommandPawn 的相机组件（UGameplayCameraComponent）与 GA 读写的相机变量
+			"GameplayCameras",
 			// 公开头文件暴露了 IGameplayTagAssetInterface / IGameplayCueInterface / ASC，
 			// 三个模块必须是 public 依赖，否则语义符号不参与链接（LNK2019/2001）
 			"GameplayAbilities", "GameplayTags", "GameplayTasks",

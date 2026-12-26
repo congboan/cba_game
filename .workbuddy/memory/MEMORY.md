@@ -103,4 +103,13 @@
   项目侧正确写法：Build.cs 不写 `"StructUtils"` 模块依赖（有 CoreUObject 就够），
   uplugin 不写 `StructUtils` 插件依赖；`#include "StructUtils/InstancedStruct.h"` 不用改。
 
+## CommandPawn 俯视控制（2026-12-27 定案）
+- `ACBACommandPawn` = 玩家侧**不可见指挥壳**（选中单位 → 下指令的载体），不是局内单位；自持 ASC + `UGameplayCameraComponent`，**无移动组件**；`bReplicateMovement=false`（位置纯客户端本地，用于推屏）。建筑工/塔等是独立 Actor 各自持 ASC。
+- 相机走 GameplayCameras、不写相机 C++：**WC3 固定朝向**（`CR_SurvivalFollow` = `SetRotationCameraNode(-55.5,0,0)` + `OffsetCameraNode(CameraPose)`；跟随取组件世界变换 = CommandPawn）。`CV_BoomOffset`（Vector3d）存半值 `-Distance/2` 补偿 StateTreeCameraDirector 下 2× 偏移（根因未定位，修后改回全值）；`GA_CameraZoom_AS` 硬编码变量对象路径是已知债务。
+- 输入 → InputTag → ASC → GA 即命令层；`GA_CameraRotate` 已删；控制集 `AS_Control` = `GA_MoveTo_AS` / `GA_CameraZoom_AS` / `GA_CameraEdgeScroll_AS`。
+- 边缘推屏 = `GA_CameraEdgeScroll_AS`（OnSpawn 常驻 LocalOnly）+ `UAbilityTask_CameraEdgeScroll_AS`（`UAngelscriptAbilityTask` tick：`SetIsTickingTask` / `TickTask`）每帧平移 CommandPawn；依赖启用 `AngelscriptGAS` 插件 + `UCBAGameplayAbility::OnGiveAbility` 补 `OnSpawn` 自动激活。
+- **AS 目录约定**：域优先 `Script/Gameplay/<域>/`（`Control`、`Camera`、…），GF 专属 `<GF>/Script/<玩法名>/`（如 `GF_ActionGameTest/Script/ActionGame/`）；文件名/类名一律 `_AS` 后缀；新增插件 `Script` 根要重启编辑器（`MakeAllScriptRoots` 启动时固定）。
+- **Rider** 的 “AngelScript UE” 插件走 LSP（连编辑器 27099 类型库）；Rider 原生 Solution 视图/`search_symbol`/`get_file_problems` 不认 `.as`（用“文件”视图或 AngelScript Files 工具窗 + `angelscript_*` MCP）；改名/移动后重启 Rider 刷新 LSP 符号表；不用写 indexLayout。
+- **严禁用编辑器 MCP 发 `QUIT_EDITOR`**（响应随进程退出丢失，调用挂死到用户中断；12-27 挂 29m38s → 任务计时 34m48s）；关编辑器走 Rider `xdebug_control_session(action=STOP, sessionId=…)`。
+
 

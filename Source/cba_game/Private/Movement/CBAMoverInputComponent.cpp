@@ -15,6 +15,12 @@ UCBAMoverInputComponent::UCBAMoverInputComponent()
 void UCBAMoverInputComponent::SetMoveIntent(const FVector& ControlSpaceIntent)
 {
 	CachedMoveInputIntent = ControlSpaceIntent.GetClampedToMaxSize(1.0f);
+
+	// 非零轴输入表示玩家在手动推方向：取消点地目标（松手补的零值不清目标）
+	if (!CachedMoveInputIntent.IsNearlyZero())
+	{
+		bHasMoveTarget = false;
+	}
 }
 
 void UCBAMoverInputComponent::SetMoveVelocity(const FVector& WorldVelocity)
@@ -25,6 +31,21 @@ void UCBAMoverInputComponent::SetMoveVelocity(const FVector& WorldVelocity)
 void UCBAMoverInputComponent::SetOrientationIntent(const FVector& WorldDirection)
 {
 	CachedOrientationIntent = WorldDirection.GetSafeNormal();
+}
+
+void UCBAMoverInputComponent::SetMoveTarget(const FVector& WorldLocation, float InAcceptanceRadius)
+{
+	MoveTarget = WorldLocation;
+	MoveTargetAcceptanceRadius = FMath::Max(0.0f, InAcceptanceRadius);
+	bHasMoveTarget = true;
+
+	// 点地与轴输入互斥：清掉轴意图，避免同一帧两套意图打架
+	CachedMoveInputIntent = FVector::ZeroVector;
+}
+
+void UCBAMoverInputComponent::ClearMoveTarget()
+{
+	bHasMoveTarget = false;
 }
 
 void UCBAMoverInputComponent::ProduceInput_Implementation(int32 SimTimeMs, FMoverInputCmdContext& InputCmdResult)
@@ -59,11 +80,36 @@ void UCBAMoverInputComponent::ProduceInput_Implementation(int32 SimTimeMs, FMove
 	}
 	else
 	{
-		// 意图是控制空间（X=前 / Y=右），这里转成世界空间再交给 Mover：
-		// FCharacterDefaultInputs::MoveInput 在无 MovementBase 时就是世界空间
-		// （MoverDataModelTypes.cpp:37 "already in world space"）。
-		// 全链路只在这里旋转一次 —— HeroComponent 只搬运原始 FInputActionValue。
-		const FVector WorldIntent = CharacterInputs.ControlRotation.RotateVector(CachedMoveInputIntent);
+		FVector WorldIntent = FVector::ZeroVector;
+
+		if (bHasMoveTarget)
+		{
+			// 点地目标：每模拟步按「Pawn → 目标」的 XY 方向解算（追点逻辑在 Producer 内，
+			// 预测与服务端回滚走同一条路径；目标本身不入复制）
+			FVector ToTarget = MoveTarget - Owner->GetActorLocation();
+			ToTarget.Z = 0.0;
+
+			if (ToTarget.SizeSquared() <= FMath::Square(MoveTargetAcceptanceRadius))
+			{
+				bHasMoveTarget = false; // 到达：停步
+				LastAffirmativeOrientationIntent = FVector::ZeroVector;
+			}
+			else
+			{
+				WorldIntent = ToTarget.GetSafeNormal();
+			}
+		}
+		else if (!CachedMoveInputIntent.IsNearlyZero())
+		{
+			// 意图是控制空间（X=前 / Y=右），这里转成世界空间再交给 Mover：
+			// FCharacterDefaultInputs::MoveInput 在无 MovementBase 时就是世界空间
+			// （MoverDataModelTypes.cpp:37 "already in world space"）。
+			// 只取 ControlRotation 的 **Yaw**：GameplayCameras 俯视镜头带俯角
+			// （bSetControlRotationWhenViewTarget），完整旋转会把水平意图旋出向下分量。
+			const FRotator YawOnly(0.0f, CharacterInputs.ControlRotation.Yaw, 0.0f);
+			WorldIntent = YawOnly.RotateVector(CachedMoveInputIntent);
+		}
+
 		CharacterInputs.SetMoveInput(EMoveInputType::DirectionalIntent, WorldIntent);
 	}
 

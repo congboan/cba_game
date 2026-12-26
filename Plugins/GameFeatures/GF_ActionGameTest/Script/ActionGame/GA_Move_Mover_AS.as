@@ -1,6 +1,6 @@
 // 移动能力（原蓝图 GA_Move_Mover）。
 // 触发走 InputTag.WithValue.Move；基类 C++ 在 ApplyRoutedInput 返回后统一 EndAbility。
-class UGA_Move_Mover : UCBAGameplayAbility_EventRoutedInput
+class UGA_Move_Mover_AS : UCBAGameplayAbility_EventRoutedInput
 {
 	UFUNCTION(BlueprintOverride)
 	void ApplyRoutedInput(const FInputActionValue&in InputValue)
@@ -16,7 +16,7 @@ class UGA_Move_Mover : UCBAGameplayAbility_EventRoutedInput
 
 		if (InputComponent == nullptr)
 		{
-			Log("GA_Move_Mover: Avatar 上未找到 UCBAMoverInputComponent，本帧移动输入被丢弃");
+			Log("GA_Move_Mover_AS: Avatar 上未找到 UCBAMoverInputComponent，本帧移动输入被丢弃");
 			return;
 		}
 

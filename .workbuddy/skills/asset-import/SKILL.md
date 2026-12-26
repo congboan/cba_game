@@ -7,46 +7,30 @@ description: 外部资产（FBX/贴图等）批量导入 UE 项目或 GameFeatur
 
 批量资产导入的工作流。
 
-## 覆盖缺口（先认清边界，别虚构门禁）
-
-`.uasset` 由**编辑器进程内**的 `InterchangeManager` / `AssetTools` 产生，`pre_write`
-类门禁观测不到这条路径。因此：
-
-- **能做成硬门禁**的只有事后指标，例如本 skill 的 `pre_commit` 门禁
-  （`checks/import_log_ok.py`，读 `Saved/dmc_import.log` 末条 `finished:` 的 `fail`）。
-- **做不成门禁**的：骨架是否存在、产物是否为空、轨道数是否达标——都发生在引擎内，
-  只能靠导入器自检（见「第五步 验收」）。
-- 不要因为写了 YAML 就把认知约束说成机械强制。
-
 ## 执行入口
 
-**正规入口是 MCP**。资产改动必须经 `ue-editor`（capability `ue.asset.edit`）；
-MCP 不可用时**停下请用户恢复**，不得自行降级（见根 skill「MCP 不可用时不得降级到 ticker」）。
+**正规入口是 MCP**：资产改动（导入 / 改删 / 重命名）必须经 `ue-editor`（`mcp__ue-editor__*`，
+经 `call_tool` 调 `EditorToolset.AssetToolset.*` / `FileSystemToolset.*`）；
+MCP 不可用时**停下请用户恢复**，不得自行降级（见根技能「编辑器重启会断开 MCP 连接」）。
 
 | 目的 | 入口 |
 |---|---|
-| 只读分析（扫目录、解析 FBX、统计体积） | `python <venv>/python.exe harness/scripts/run_readonly.py <script.py>` |
+| 只读分析（扫目录、解析 FBX、统计体积） | python 只读脚本即可；分析工具在 `Saved/dmc_scan.py` |
 | 实际导入 / 资产改删 | **MCP `ue-editor`**（`mcp__ue-editor__*`） |
-| 降级通道（**仅用户当轮明确授权时**） | `Saved/dmc_job.json` + `Content/Python/init_unreal.py` 的 ticker；或 `harness/scripts/run_editor_job.py --watch <marker> --timeout N` |
+| 降级通道（**仅用户当轮明确授权时**） | `mcp__rider__ue_execute_python`；或 `Saved/ue_mcp.py` 直连 |
 
-降级通道和 MCP 一样是"在编辑器进程里跑 Python"，能力等价，但它们绕过了
-`project.asset.uasset-editor-capability` 想守的入口——`pre_write` 看不到编辑器进程内的写入，
-所以门禁拦不住，**能跑通不等于被允许**。用降级通道时必须在回复里写明。
+降级通道和 MCP 一样是"在编辑器进程里跑 Python"，能力等价，但它们不是编辑器操作的合法入口
+（见根技能「编辑器操作入口唯一性」）：**能跑通不等于被允许**。用降级通道时必须在回复里写明。
+（原 `harness/scripts/run_readonly.py` / `run_editor_job.py` / ticker 已随 2026-12-13 治理层移除，不再存在。）
 
-不要 `python <script>.py`：normalizer 判 `python_script_effects_unresolved` 拒绝。
-`run_readonly.py` 用 `sys.addaudithook` 在运行时拦写，装钩子后无法摘除。
-
-分析用的临时工具在 `Saved/dmc_scan.py`（不属于治理面，可随时重写），常用 mode：
+分析用的临时工具在 `Saved/dmc_scan.py`（不是治理面，可随时重写），常用 mode：
 `probe` 抽样结构、`anims` 全量栈/骨/键统计、`fps` 真实帧率与步长、
 `diff` 源骨 vs 动画骨集合、`comparepose` 绑定姿势逐骨比对、`tree` FBX 节点树、
-`plan` 离线演练 planner。统一通过 `run_readonly.py` 调用。
+`plan` 离线演练 planner。
 
-目录/文件**改名**没有可用 adapter：`mv` 判 `static_transfer_content_unresolved`、
-`git mv` 判 `git_worktree_effects_unresolved:mv`。可行分解是
-**Write 新路径文件 → 单文件 `rm` → `rmdir` 空目录**（单文件 `rm`、`rmdir` 可通过）。
+目录/文件改名：资产走 `EditorToolset.AssetToolset.Move`（不要手改路径）；磁盘文件用 Write 新路径 → `mv` → `rmdir` 空目录。
 
-ticker 在 **Slate tick 内同步执行**：长批次会冻住用户正在用的编辑器。
-超过几分钟的批量必须走 `run_editor_job.py` 独立进程。
+长批次在编辑器主线程里跑会冻住编辑器（Slate tick 内同步执行）：分批 + 批间 sleep（见下面「动画压缩期的崩溃与限流」）。
 
 ## 第一步：选导入通道（2026-10-25 更正，最容易走错的一步）
 
@@ -227,4 +211,4 @@ Array index out of bounds: 0 into an array of size 0   Array.h:1310
 - [ ] 产物逐个加载断言，不只看导入器的 ok 计数
 - [ ] 源帧率与产物 `frame_rate` 一致
 - [ ] 退化段（2 帧）不被当成失败
-- [ ] 长批次走 `run_editor_job.py`，不在用户正在用的编辑器里跑
+- [ ] 长批次分批 + 批间间隔（batch_size=1 + sleep），不把编辑器主线程一次占死

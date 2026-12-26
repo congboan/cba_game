@@ -1,6 +1,6 @@
 ---
 name: rider
-description: JetBrains Rider MCP 通道（Rider 2026.3，streamable-http）。用于「改完源码 → 关编辑器 → 编译 → 启动 → 查 C++ 文件问题」的闭环。**不承载 UE 编辑器内操作**：`mcp__rider__ue_*`（ue_execute_python / ue_play / ue_import_blueprint_nodes …）已被根技能 `project.editor.operations-via-ue-mcp` 拒绝，编辑器行为一律走 ue-editor MCP。调用 mcp__rider__* 前必须先激活本 skill：provider 只在它 effective 时进入 provider 表，未激活调用会被判 no_effective_provider 拒绝。
+description: JetBrains Rider MCP 通道（Rider 2026.3，streamable-http）。用于「改完源码 → 关编辑器 → 编译 → 启动 → 查 C++ 文件问题」的闭环。**不承载 UE 编辑器内操作**：`mcp__rider__ue_*`（ue_execute_python / ue_play / ue_import_blueprint_nodes …）不是编辑器操作入口（见根技能「编辑器操作入口唯一性」），编辑器行为一律走 ue-editor MCP。
 ---
 
 # Rider MCP
@@ -20,6 +20,7 @@ headers:   IJ_MCP_SERVER_PROJECT_PATH = <项目绝对路径>
 - **SSE 通道 `/sse` 不可用**（实测 `initialize` 200 但 `tools/list` 无响应）。不要改回
   `type: sse`，会变成「连上了但一个工具都没有」。
 - 端口变化时回 `Settings | AI | MCP Server` → Copy HTTP Stream Config 重新取。
+- Rider 重启后 WorkBuddy 这一侧可能不重建连接，`mcp__rider__*` 会从工具索引消失（端口还在）——见根技能「编辑器重启会断开 MCP 连接」。
 
 ## 不承载 UE 编辑器内操作（2026-11-22）
 
@@ -28,35 +29,28 @@ headers:   IJ_MCP_SERVER_PROJECT_PATH = <项目绝对路径>
 即使 `mcp__rider__ue_*` 技术上跑得通。
 
 原因：`mcp__rider__ue_execute_python` 在活着的编辑器进程里执行任意 Python，payload 只有源码
-字符串，harness 拿不到路径证据，资产变更的 capability 约束形同虚设。2026-11-22 之前用这个
-通道删过 566 个动画资产，`AssetToolset` 全程未参与。
+字符串，拦不住资产变更。2026-11-22 之前用这个通道删过 566 个动画资产，`AssetToolset` 全程未参与。
 
-现在由根技能约束 `project.editor.operations-via-ue-mcp` 拒绝，判据是工具名前缀，不依赖路径。
+现在由根技能「编辑器操作入口唯一性」禁掉（2026-12-13 起只是认知约束，无 hook）。
 需要编辑器操作时：`mcp__ue-editor__call_tool` → 对应 toolset。
 
 ## 标准闭环（改完源码之后）
 
-```bash
-# 1. 关编辑器（必须是 debug 启动的才能用原生 STOP 关，见下面「关键因果」）
-#    用 xdebug_control_session(action=STOP, sessionId=<上次的 sessionId>)
+```text
+1. 关编辑器（必须是 debug 启动的才能用原生 STOP 关，见下面「关键因果」）
+   xdebug_control_session(action=STOP, sessionId=<上次的 sessionId>)
 
-# 2. 记录编译开始
-python harness/scripts/record_build_proof.py begin --origin rider
+2. 用调试模式启动：Rider 编译 + 拉起编辑器，并把进程纳入 debug session
+   xdebug_start_debugger_session(configurationName="cba_game", timeout=600000, graceWaitMs=3000)
+   timeout 别给 3 分钟，冷启动不够；见下面「调试启动慢 ≠ 卡死」
 
-# 3. 用调试模式启动：Rider 编译 + 拉起编辑器，并把进程纳入 debug session
-#    xdebug_start_debugger_session(configurationName="cba_game", timeout=600000, graceWaitMs=3000)
-#    timeout 别给 3 分钟，冷启动不够；见下面「调试启动慢 ≠ 卡死」
+3. 等编辑器**加载完**（不是等 exe 出现）：判活看 Saved/Logs/cba_game.log 是否还在增长
+   exe 出现只证明二进制可加载；MCP server 是最后才 listen 8000 的
 
-# 4. 等编辑器**加载完**（不是等 exe 出现）：判活看 Saved/Logs/cba_game.log 是否还在增长
-#    exe 出现只证明二进制可加载；MCP server 是最后才 listen 8000 的
-
-# 5. 记录编译证明
-python harness/scripts/record_build_proof.py end --exit-code 0 --scope full
-
-# 6. 干完活要关编辑器：xdebug_control_session(action=STOP, sessionId=<sessionId>)
+4. 干完活要关编辑器：xdebug_control_session(action=STOP, sessionId=<sessionId>)
 ```
 
-第 5 步之后 `Saved/harness_last_build.json` 变 `success`，`build_freshness` 放行 stop/commit。
+（原 `record_build_proof.py begin/end` 与 `Saved/harness_last_build.json` 已随 2026-12-13 治理层移除，不再存在。）
 
 ## 关键因果：调试启动才能被 Rider 关闭
 
@@ -103,7 +97,7 @@ Rider 冷启动时界面会长时间点不动（Run/Debug 按钮灰着或点了�
 | Rider 界面点不了 Run/Debug | **就是没就绪**——最直接的判据，比任何 MCP 返回值都可靠 |
 | `get_run_configurations` 能列出全部配置 | 只能证明 MCP server 活着，**不代表项目模型已加载** |
 | `tasklist //FI "IMAGENAME eq UnrealEditor.exe"` 为空 | 排除旧实例占端口 / 残留会话 |
-| `record_build_proof.py status` 的 digest 与当前一致 | 排除源码需要重编 |
+| `Binaries/Win64/UnrealEditor-*.dll` 时间戳未变 | 排除源码需要重编（rider 判 up-to-date 会跳过编译直接启动） |
 
 处置：**等 Rider 界面可交互后用原参数重试一次**。不要重启 Rider，不要改用普通运行，
 不要怀疑 run configuration 被 `build_solution_start` 毒化（那需要你确实调过它）。
@@ -195,30 +189,14 @@ MCP 8000 端口停止响应，外部表现就是所有工具 `fetch failed`。�
 1. **`build_solution_start` —— 禁止使用。** 对 UE 项目它会创建 session 但不驱动 UBT，且
    **永不结束**（`build_solution_state` 永远 `Running`）。它还会毒化后续所有构建：之后
    `execute_run_configuration` 会报「进程未启动」。2026-11-11 实测踩过，只能重启 Rider 才能清。
-2. **`create_new_file` / `apply_patch` / `reformat_file`** —— 写文件绕过 `pre_write` 证据链，
-   路径不经 normalizer，`path_glob` / `path_writable_stage` 全部失效。写文件一律用 Write / Edit。
-3. 不要把 `execute_terminal_command` 当作绕过 harness 门禁的通道（见下面的缺口）。
+2. **`create_new_file` / `apply_patch` / `reformat_file`** —— 写文件一律用 Write / Edit，不用 IDE 侧写工具。
+3. 不要把 `execute_terminal_command` 当作绕过其他约束的通道（见下面的缺口）。
 
 ## 已知覆盖缺口（不得描述成"已强制"）
 
-- **`execute_terminal_command` 可执行任意 shell 命令**，且它走 MCP 工具通道，**不产生
-  `pre_command` 证据**。后果：`command_write`（`.uasset` / `.umap` 保护）、路径写检测对它全部
-  失效。它只能靠本 skill 的认知约束约束，不是机械门禁。
+- **`execute_terminal_command` 可执行任意 shell 命令**，且走 MCP 工具通道，不受 shell 层约束。
+  它只能靠本 skill 的认知约束，不是机械门禁。
 - `build_solution_state` 对 Uproject run configuration **恒为 `NotFound`**：Rider 的 Uproject
   启动走临时 UBT 调用，不进入 solution 构建系统。所以拿不到 `buildIsSuccess` 这类可靠信号，
   「编译成功」只能由**编辑器进程成功启动**间接证明。
-- provider 只声明 `pre_tool`（partial）。上面这些工具的副作用在本 harness 求值域内没有精确
-  证据，属于覆盖缺口。
 - 通道对 `IJ_MCP_SERVER_PROJECT_PATH` 指定的项目有效，切项目要改 mcp.json 的 header。
-
-## 编译证明的边界
-
-`record_build_proof` 的三条不变量（exit==0 ∧ 编译前后指纹一致 ∧ scope==full）中，
-**`--exit-code` 是调用方断言**，机制无法独立验证"确实编译过"。Rider 这条路上没有可靠的
-exit code，所以 `end --exit-code 0` 的依据是「编辑器起来了」。
-
-要更强证据时用 `build_editor.py`（它自己跑 UBT、自己读真实退出码）。两者写同一份状态文件，
-格式与判定规则都由 `harness/scripts/build_proof.py` 提供，不要各写一套。
-
-**不要在 `begin` 和 `end` 之间什么都不做**：那样也会写出 success（指纹相等 + exit 0），
-等于伪造证明。一次 `begin` 必须对应一次真实的编译动作。

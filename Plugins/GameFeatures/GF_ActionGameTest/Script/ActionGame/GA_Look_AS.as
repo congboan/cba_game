@@ -1,7 +1,7 @@
 // 视角能力（原蓝图 GA_Look）。
 // 触发走 InputTag.WithValue.Look；基类 C++ 在 ApplyRoutedInput 返回后统一 EndAbility，
 // 所以这里只负责把这一帧的原始输入喂给 PlayerController。
-class UGA_Look : UCBAGameplayAbility_EventRoutedInput
+class UGA_Look_AS : UCBAGameplayAbility_EventRoutedInput
 {
 	UFUNCTION(BlueprintOverride)
 	void ApplyRoutedInput(const FInputActionValue&in InputValue)

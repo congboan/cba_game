@@ -15,6 +15,16 @@
 
 顶层目录：`Experiences`, `Gameplay`
 
+## Script（GF 专属 AS）
+
+`Plugins/GameFeatures/GF_ActionGameTest/Script/ActionGame/`（模块名前缀 `ActionGame`；文件名/类名均带 `_AS` 后缀，被 `AS_Nero` 授予）：
+
+| 文件 | 类 |
+|---|---|
+| `GA_Move_Mover_AS.as` | `UGA_Move_Mover_AS`（移动轴 → `UCBAMoverInputComponent.SetMoveIntent`） |
+| `GA_Look_AS.as` | `UGA_Look_AS`（视角轴 → `PlayerController.AddYaw/PitchInput`） |
+| `GA_Jump_AS.as` | `UGA_Jump_AS`（`UCharacterMoverComponent.Jump`） |
+
 ## 子主题（按被问到的顺序补）
 
 - [ ] （待补：本插件无 C++ 模块）

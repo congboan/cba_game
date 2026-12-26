@@ -11,7 +11,7 @@ class UInputMappingContext;
 class ULocalPlayer;
 struct FComponentRequestHandle;
 
-USTRUCT()
+USTRUCT(BlueprintType)
 struct FExperienceInputMappingContextAndPriority
 {
 	GENERATED_BODY()
@@ -26,7 +26,8 @@ struct FExperienceInputMappingContextAndPriority
 	bool bRegisterWithSettings = true;
 };
 
-UCLASS(meta = (DisplayName = "Add Input Mapping"))
+// BlueprintType：仅为了在编辑器脚本（Python）里能按标签配 InputMappings，无行为变化
+UCLASS(BlueprintType, meta = (DisplayName = "Add Input Mapping"))
 class EXPERIENCEFRAMEWORKRUNTIME_API UExperienceGameFeatureAction_AddInputContextMapping final : public UExperienceGameFeatureAction_WorldActionBase
 {
 	GENERATED_BODY()

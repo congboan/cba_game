@@ -36,6 +36,15 @@ namespace CBAGameplayTags
 	/** 视角轴（带值） */
 	CBA_GAME_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(InputTag_WithValue_Look);
 
+	/** 俯视相机旋转轴（带值：X → 相机 Yaw 变量） */
+	CBA_GAME_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(InputTag_WithValue_CameraRotate);
+
+	/** 俯视相机缩放轴（带值：1D 轴 → 相机距离变量） */
+	CBA_GAME_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(InputTag_WithValue_CameraZoom);
+
+	/** 右键点地移动（离散按钮，走 ASC 输入队列；CommandPawn 的 GA_MoveTo 承接） */
+	CBA_GAME_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(InputTag_MoveTo);
+
 	/** 跳跃按钮（离散，走 Lyra 原生 InputTag 队列） */
 	CBA_GAME_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(InputTag_Jump);
 

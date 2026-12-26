@@ -1,13 +1,15 @@
 ---
 status: draft
 created: "2026-12-26"
+active: true
+focus: true
 ---
 
-# 伐木生存 · 合作生存（GF_Survival）
+# 据点生存 · 合作生存（Stronghold Survival）
 
 ## 做什么
 
-在 cba_game 内以 GameFeature 落地「伐木生存」类合作生存玩法（《伐木生存3》为玩法参照，不搬其资产与脚本）：
+在 cba_game 内以 GameFeature 落地「据点生存」类合作生存玩法（以塔防生存类玩法为参照，不搬其资产与脚本）：
 
 - **核心循环**：准备期砍树/采金 → 造墙、箭塔、伐木场、成长塔 → 波次怪进攻基地核心 → 塔/玩家反击 → 结算。
 - **人数**：1–4 人联机；主机模式见下「总框架」。
@@ -35,6 +37,14 @@ created: "2026-12-26"
   带值输入用 `UCBAGameplayAbility_EventRoutedInput` 子类承接。
 - **体验 / 流程**：ExperienceFramework（`ExperienceDefinition` + `ExperienceGameFeatureAction_*`）；GameFeature 由 Experience 激活。
 - **交互 / UI / 相机**：InteractionFramework（采集/建造交互点）、CommonUI + UIExtension + MVVM、GameplayCameras（项目既定选型）。
+
+### 玩家控制（2026-12-26 敲定）
+
+- 俯视镜头（可旋转 / 缩放），右键点地移动；输入全部转 GA：`Input → InputTag → ASC → GA` 就是命令层，不另设命令对象 / 队列。
+- 受控对象统一为 `ACBACommandPawn`：**自持 ASC**（能力、属性在对象自己身上，不寄居 PlayerState）；
+  `UGameplayCameraComponent` 挂在 CommandPawn 上，GA 只改相机变量（不写相机 C++）。
+- `ACBACommandPawn::AbilitySets` = 共享控制集 `AS_Control`（GA_MoveTo_AS / GA_CameraZoom_AS / GA_CameraEdgeScroll_AS）+ 对象自有能力集；
+  服务器在自持 ASC 就绪时授予。详见 [command-pawn.md](command-pawn.md)。
 
 ### 里程碑（首版垂直切片）
 
@@ -67,7 +77,7 @@ created: "2026-12-26"
 
 ## 不做什么（边界）
 
-- 不搬《伐木生存3》的资产或脚本（w3x 仅作玩法参照）
+- 不搬第三方地图的资产或脚本（只做玩法参照）
 - 不改 `Plugins/AssemblyAbilityFramework/**` 与其它框架插件源码（若发现阻断缺陷另开 spec）
 - 不做 PvP、专用服务器部署运维、移动端
 - 首版不接正式美术资源
@@ -102,7 +112,7 @@ created: "2026-12-26"
 
 ## 开放问题
 
-1. 插件名：`GF_Survival`（提案）？
+1. 插件名：`GF_StrongholdSurvival`（已定，2026-12-26）
 2. 资源归属：个人资源 + 共享基地/波次（提案）还是全队共享账本？
-3. 视角：第三人称跟随（提案，复用现有 Mover Pawn + GameplayCameras）还是俯视 45°？
+3. 视角：**俯视（可旋转 / 缩放），右键点地移动**（已定，2026-12-26；见 [command-pawn.md](command-pawn.md)）
 4. 白盒规模：64m×64m 平地 + 1 核心 + 4 出怪口（提案）？
