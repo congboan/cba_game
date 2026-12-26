@@ -9,7 +9,7 @@
 | 命名空间 | 用途 | 例子 |
 |---|---|---|
 | `Event.*` | 链事件域：EventRouter 监听源 + GA 触发监听目标 | `Event.Attack.Hit`、`Event.Ability.Cast` |
-| `Emit.*` | 技能发射身份；`GiveAbilityFromTag` 以其 TagName 组成 DataRegistry Id（类型固定 "AssemblyAbility"） | `Emit.Fireball` |
+| `Emit.*` | 技能发射身份；写在 GA 的 AssetTags 上随出向 GE Spec 注入，下游据此识别 GE 来自哪个技能（不再组成 DataRegistry Id） | `Emit.Fireball` |
 | `Origin.*` | 资源/出处标识符 | `Origin.FrostArrow` |
 | `State.*` | 控制状态类长效 GE 标签；配 Row.ActivationBlockedTags 或引擎 block/immunity 使用 | `State.Stunned`、`State.Silenced` |
 | `Proc.*` | 被动概率触发身份（TriggerTag 侧） | `Proc.Crit`、`Proc.Bash` |
@@ -17,7 +17,7 @@
 | `Buff.*` / `Debuff.*` | 增益/减益 GE 归属标识 | `Buff.Haste`、`Debuff.Burn` |
 | `Cue.*` | GameplayCue 展示域 | `Cue.Fireball.Impact` |
 
-已废弃：`Fragment.*` meta tag 域（Fragment 层已移除，勿再登记）。
+已废弃（2026-12-20 重构移除，勿再登记）：`Fragment.*` meta tag 域；技能数据行（Row）与 DataRegistry 体系。
 
 ## 新增规则
 
@@ -25,7 +25,7 @@
 2. 子段使用 PascalCase 分层（`Event.Damage.AreaDealt`），父级仅作聚合语义。
 3. 需要代码常量时走 NativeGameplayTag（`Source/.../Public/AssemblyAbilityTags.h`
    的 `AssemblyAbilityTags` 命名空间），ini 与 native 二选一，禁止双源。
-4. Trigger 配对纪律：TriggerTag 必须来自响应方真实监听的域（GA SetTriggers / EventRouter 派发目标），
+4. Trigger 配对纪律：TriggerTag 必须来自响应方真实监听的域（GA 的 AbilityTriggers / EventRouter 派发目标），
    ListenTag 必须与上游 SendChainEvent 的 EventTag 同字面量。
 
 ## 效果路由纪律（GE → 路由）

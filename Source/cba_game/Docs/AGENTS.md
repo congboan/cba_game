@@ -11,7 +11,7 @@ Target：`cba_game` / `cba_gameEditor`
 |---|---|
 | `Public/Private/Pawn/` | `CBAPawnBase`、`CBAPawnWithAbilities`、`CBAPawnMover`、`CBACharacterCMC`、`CBAPawnComponent_Hero` —— Pawn 基类与 Hero 组件 |
 | `Public/Private/Movement/` | `CBACharacterMovementComponent`（CMC 路径）、`CBAMoverInputComponent`（Mover 路径）—— 双轨移动 |
-| `Public/Private/AbilitySystem/` | `CBAAbilitySystemComponent`、`CBAGameplayAbility`、`CBAAbilitySet`、`CBAGameplayAbility_EventRoutedInput` |
+| `Public/Private/AbilitySystem/` | `CBAAbilitySystemComponent`、`CBAGameplayAbility`、`CBAAbilitySet`、`CBAGameplayAbility_EventRoutedInput`、`CBAGameplayAbility_FromInventory` / `_FromEquipment`（读 Spec.SourceObject）、`CBAInventoryFragment_GrantAbilities`（物品授予技能片段，自 InventoryFramework 迁入） |
 | `Public/Private/GameModes/` | `CBAGameMode`、`CBAGameState` |
 | `Public/Private/Animation/` | `CBAAnimInstance_MotionMatching` —— 运动匹配动画实例 |
 | `Public/Private/Gameplay/` | `CBAGameplayTags` —— 原生 GameplayTag 声明 |

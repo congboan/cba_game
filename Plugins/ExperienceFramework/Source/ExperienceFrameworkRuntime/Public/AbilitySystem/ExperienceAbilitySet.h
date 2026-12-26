@@ -48,11 +48,13 @@ struct FExperienceAbilitySet_AttributeSet
 };
 
 USTRUCT(BlueprintType)
-struct FExperienceAbilitySet_GrantedHandles
+struct EXPERIENCEFRAMEWORKRUNTIME_API FExperienceAbilitySet_GrantedHandles
 {
 	GENERATED_BODY()
 
 public:
+	// 这些方法在插件模块外也会被调用（如项目侧 UCBAAbilitySet 重写授予逻辑），
+	// 必须导出，否则跨模块链接报 LNK2019。
 	void AddAbilitySpecHandle(const FGameplayAbilitySpecHandle& Handle);
 	void AddGameplayEffectHandle(const FActiveGameplayEffectHandle& Handle);
 	void AddAttributeSet(UAttributeSet* Set);
@@ -77,9 +79,28 @@ class EXPERIENCEFRAMEWORKRUNTIME_API UExperienceAbilitySet : public UPrimaryData
 public:
 	UExperienceAbilitySet(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
 
-	void GiveToAbilitySystem(UAbilitySystemComponent* AbilitySystemComponent, FExperienceAbilitySet_GrantedHandles* OutGrantedHandles, UObject* SourceObject = nullptr) const;
+	/**
+	 * 授予本 Set 内的属性集 / 能力 / 效果。
+	 *
+	 * 三段逻辑各自 virtual，子类只需重写关心的那一段（例如 `UCBAAbilitySet` 只重写
+	 * `GiveGameplayAbilities`，把 InputTag 绑到 DynamicAbilityTriggers 而不是 DynamicSpecSourceTags）。
+	 * 调用方按 `UExperiencePawnData::AbilitySets` 遍历即可，无需向下转型。
+	 */
+	virtual void GiveToAbilitySystem(UAbilitySystemComponent* AbilitySystemComponent, FExperienceAbilitySet_GrantedHandles* OutGrantedHandles, UObject* SourceObject = nullptr) const;
 
 protected:
+	/** 授予 AttributeSet。默认实现：逐个 NewObject + AddAttributeSetSubobject */
+	virtual void GiveAttributeSets(UAbilitySystemComponent* AbilitySystemComponent, FExperienceAbilitySet_GrantedHandles* OutGrantedHandles) const;
+
+	/**
+	 * 授予 GameplayAbility。
+	 * 默认实现：把 InputTag 写进 `DynamicSpecSourceTags`，由 AbilityInputTagPressed 触发（dynamic tag 语义）。
+	 */
+	virtual void GiveGameplayAbilities(UAbilitySystemComponent* AbilitySystemComponent, FExperienceAbilitySet_GrantedHandles* OutGrantedHandles, UObject* SourceObject) const;
+
+	/** 授予 GameplayEffect。默认实现：ApplyGameplayEffectToSelf */
+	virtual void GiveGameplayEffects(UAbilitySystemComponent* AbilitySystemComponent, FExperienceAbilitySet_GrantedHandles* OutGrantedHandles) const;
+
 	UPROPERTY(EditDefaultsOnly, Category = "Gameplay Abilities", meta = (TitleProperty = "Ability"))
 	TArray<FExperienceAbilitySet_GameplayAbility> GrantedGameplayAbilities;
 

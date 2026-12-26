@@ -1,9 +1,15 @@
 ---
-status: confirmed
+status: done
 created: "2026-10-02"
 ---
 
 # AAF 效果驱动路由（GE → 路由）
+
+> 2026-12-26 校准：2026-12-20 重构移除了技能数据行 / DataRegistry / Fragment / 执行策略层。
+> 本文的效果路由本体仍在现行实现里（`UGETriggerComponent_Assembly::StaticEffectRoutes`、
+> `EffectRouteTable`、`UGA_AssemblyEventRouter` 双委托 + 周期委托、`bTriggerOnce`），引用行号可能漂移；
+> 涉及 `FAssemblyAbilityTrigger`「与行一比一数据化」（`specs/aaf-named-slots.md`）的段落已随行体系作废。
+> 现行插件总览见 `Plugins/AssemblyAbilityFramework/Docs/AGENTS.md`。
 
 ## 做什么
 

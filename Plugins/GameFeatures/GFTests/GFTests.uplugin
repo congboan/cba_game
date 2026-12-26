@@ -1,25 +1,27 @@
 {
 	"FileVersion": 3,
-	"FriendlyName": "GFTests",
 	"Version": 1,
-	"BuiltInInitialFeatureState": "Loaded",
-	"Modules": [
-		{
-			"Name": "GFTests",
-			"Type": "Runtime",
-			"LoadingPhase": "Default"
-		}
-	],
-	"VersionName": "",
+	"VersionName": "1.0",
+	"FriendlyName": "GFTests",
 	"Description": "",
-	"Category": "",
+	"Category": "Game Features",
 	"CreatedBy": "",
 	"CreatedByURL": "",
 	"DocsURL": "",
 	"MarketplaceURL": "",
 	"SupportURL": "",
-	"CanContainContent": false,
+	"EnabledByDefault": false,
+	"CanContainContent": true,
 	"IsBetaVersion": false,
 	"IsExperimentalVersion": false,
-	"Installed": false
+	"Installed": false,
+	"Modules": [
+		{
+			"Name": "GFTestsRuntime",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
+	],
+	"ExplicitlyLoaded": true,
+	"BuiltInInitialFeatureState": "Active"
 }

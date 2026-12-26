@@ -1,0 +1,52 @@
+# ═══ 版本控制元数据（技术上必须排除：P4 不需要它，且两套系统不能同写同一目录）═══
+.git/
+
+# ═══ harness 派生产物（单层目录名才生效，多层路径 P4 ignore 不认）═══
+index/
+kb/
+
+# ═══ 构建产物 ═══
+Binaries/
+Plugins/**/Binaries/
+Intermediate/
+Plugins/**/Intermediate/
+Saved/
+Plugins/**/Saved/
+DerivedDataCache/
+Plugins/**/DerivedDataCache/
+FileOpenOrder/
+
+# ═══ IDE / 编辑器本地文件 ═══
+.vs/
+.idea/
+.vscode/
+*.sln
+*.slnx
+*.suo
+*.user
+*.sdf
+*.opensdf
+*.VC.db
+*.VC.VC.opendb
+*.vcxproj
+*.vcxproj.filters
+*.vcxproj.user
+*.vsconfig
+
+# ═══ UE 自动生成的光照数据 ═══
+*_BuiltData.uasset
+
+# ═══ 调试符号 ═══
+*.pdb
+*-Debug.*
+
+# ═══ 系统与临时文件 ═══
+*.tmp
+*.bak
+*.log
+*.pyc
+__pycache__/
+Thumbs.db
+.DS_Store
+desktop.ini
+*~

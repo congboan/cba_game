@@ -19,8 +19,7 @@ public class InventoryFrameworkRuntime : ModuleRules
 				"GameplayTasks",
 				"ModularGameplay",
 				"IrisCore",
-				"DataRegistry",
-				"StructUtils"
+				"DataRegistry"
 			}
 		);
 	}

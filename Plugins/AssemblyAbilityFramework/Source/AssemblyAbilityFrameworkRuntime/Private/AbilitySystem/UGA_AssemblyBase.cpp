@@ -1,7 +1,6 @@
 #include "AbilitySystem/UGA_AssemblyBase.h"
 #include "AbilitySystemComponent.h"
 #include "AssemblyAbilityFrameworkLog.h"
-#include "Assembly/AssemblyAbilityStatics.h"
 #include "StructUtils/InstancedStruct.h"
 
 UGA_AssemblyBase::UGA_AssemblyBase()

@@ -1,9 +1,9 @@
 {
 	"FileVersion": 3,
 	"Version": 1,
-	"VersionName": "0.1.0",
+	"VersionName": "0.2.0",
 	"FriendlyName": "Assembly Ability Framework",
-	"Description": "Data-driven ability system built on UE5 GAS + DataRegistry. One DataTable row = one ability; polymorphic execution strategies via TInstancedStruct.",
+	"Description": "Editor-first ability framework on UE5 GAS: GA base class (activation policy / failure messages / cancel log), event router (GE->Event / Event->Event), chain context. No ability rows / DataRegistry.",
 	"Category": "Gameplay",
 	"CreatedBy": "",
 	"CreatedByURL": "",
@@ -24,14 +24,6 @@
 	"Plugins": [
 		{
 			"Name": "GameplayAbilities",
-			"Enabled": true
-		},
-		{
-			"Name": "DataRegistry",
-			"Enabled": true
-		},
-		{
-			"Name": "StructUtils",
 			"Enabled": true
 		}
 	]

@@ -26,8 +26,15 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Gameplay")
 	TArray<FString> GameFeaturesToEnable;
 
+	/**
+	 * 默认 PawnData。
+	 *
+	 * **软引用**（与 Lyra 一致）：PawnData 可能位于尚未激活的 GameFeature 里，
+	 * 硬引用会在 Experience 加载时就把 GameFeature 资产拉起来，破坏隔离。
+	 * 使用方需显式 `LoadSynchronous()`（授予时）或 `.Get()`（已加载过的兜底路径）。
+	 */
 	UPROPERTY(EditDefaultsOnly, Category = "Gameplay")
-	TObjectPtr<const UExperiencePawnData> DefaultPawnData;
+	TSoftObjectPtr<const UExperiencePawnData> DefaultPawnData;
 
 	UPROPERTY(EditDefaultsOnly, Instanced, Category = "Actions")
 	TArray<TObjectPtr<UGameFeatureAction>> Actions;

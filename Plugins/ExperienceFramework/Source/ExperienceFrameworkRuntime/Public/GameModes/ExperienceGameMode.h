@@ -11,7 +11,7 @@ class UExperiencePawnData;
 DECLARE_MULTICAST_DELEGATE_TwoParams(FOnExperienceGameModePlayerInitialized, AGameModeBase* /*GameMode*/, AController* /*NewPlayer*/);
 
 UCLASS(Config = Game, meta = (ShortTooltip = "Base game mode for Experience-driven projects."))
-class EXPERIENCEFRAMEWORKRUNTIME_API AExperienceGameMode : public AModularGameMode
+class EXPERIENCEFRAMEWORKRUNTIME_API AExperienceGameMode : public AModularGameModeBase
 {
 	GENERATED_BODY()
 

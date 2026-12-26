@@ -1,9 +1,13 @@
 ---
-status: confirmed
+status: done
 created: "2026-08-27"
 ---
 
 # AAF 加固与具名插槽第一阶段
+
+> 2026-12-26 校准（历史存档）：本文的具名插槽 / Fragment / 执行策略 / `UAssemblyAbilitySource` /
+> DataRegistry 行体系已于 2026-12-20 重构整体移除，仅 P1-2 OnAvatarSet 守卫与 P1-3 构造默认值与现行
+> `UGA_AssemblyBase` 相符；其余不再代表当前实现。现行设计见 `Plugins/AssemblyAbilityFramework/Docs/AGENTS.md`。
 
 ## 背景（2026-08-27 设计讨论收敛）
 

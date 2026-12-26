@@ -244,6 +244,9 @@ void FInventoryList::AddEntry(UInventoryItemInstance* Instance, int32 StackCount
 	NewEntry.Instance = Instance;
 	NewEntry.StackCount = FMath::Max(1, StackCount);
 
+	// 外部创建/转移进来的实例：进入背包条目时同样触发创建片（授予技能等）。
+	NotifyFragmentsOnCreate(Instance);
+
 	MarkItemDirty(NewEntry);
 }
 

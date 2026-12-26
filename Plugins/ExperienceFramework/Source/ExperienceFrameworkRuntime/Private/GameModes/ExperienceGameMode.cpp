@@ -31,7 +31,12 @@ const UExperiencePawnData* AExperienceGameMode::GetPawnDataForController(const A
 			if (ExperienceComponent->IsExperienceLoaded())
 			{
 				const UExperienceDefinition* Experience = ExperienceComponent->GetCurrentExperienceChecked();
-				return Experience->DefaultPawnData;
+
+				// DefaultPawnData 是软引用（对齐 Lyra 的软引用策略，允许 PawnData 随 GameFeature 分发）。
+				// 必须 LoadSynchronous 而不是 .Get()：Experience 加载完成不等于 PawnData 资产已加载，
+				// .Get() 在未加载时返回 nullptr，会让 GetDefaultPawnClassForController 回退到
+				// DefaultPawnClass，最终 spawn 出一个兜底 Pawn（ModularPawn）而不是 Experience 指定的类。
+				return Experience->DefaultPawnData.LoadSynchronous();
 			}
 		}
 	}
@@ -136,7 +141,18 @@ void AExperienceGameMode::OnExperienceLoaded(const UExperienceDefinition* Curren
 	for (FConstPlayerControllerIterator Iterator = GetWorld()->GetPlayerControllerIterator(); Iterator; ++Iterator)
 	{
 		APlayerController* PlayerController = Cast<APlayerController>(*Iterator);
-		if (PlayerController != nullptr && PlayerController->GetPawn() == nullptr && PlayerCanRestart(PlayerController))
+		if (PlayerController == nullptr)
+		{
+			continue;
+		}
+
+		// 判据必须是「Pawn 上没有 PawnExtensionComponent」而不是「没有 Pawn」（与 Lyra 一致）。
+		//
+		// 原因：APlayerController::ServerRestartPlayer 会绕过 HandleStartingNewPlayer 的
+		// IsExperienceLoaded 守卫直接调 RestartPlayer，于是 Experience 尚未加载时就会用
+		// DefaultPawnClass 兜底 spawn 一个 Pawn（例如 ModularPawn）。若这里只看 GetPawn()
+		// 是否为空，那个兜底 Pawn 会让重开被跳过，玩家永远拿不到 Experience 指定的 PawnClass。
+		if (UExperiencePawnExtensionComponent::FindPawnExtensionComponent(PlayerController->GetPawn()) == nullptr)
 		{
 			RestartPlayer(PlayerController);
 		}

@@ -11,5 +11,6 @@ public class cba_gameEditorTarget : TargetRules
 		DefaultBuildSettings = BuildSettingsVersion.V8;
 		IncludeOrderVersion = EngineIncludeOrderVersion.Unreal5_9;
 		ExtraModuleNames.Add("cba_game");
+		ExtraModuleNames.Add("cba_gameEditor");
 	}
 }

@@ -12,7 +12,8 @@
 	"Plugins": [
 		{ "Name": "ModelViewViewModel", "Enabled": true },
 		{ "Name": "CommonUI", "Enabled": true },
-		{ "Name": "CommonGame", "Enabled": true }
+		{ "Name": "CommonGame", "Enabled": true },
+		{ "Name": "ToolsetRegistry", "Enabled": true }
 	],
 	"Modules": [
 		{

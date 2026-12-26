@@ -14,9 +14,7 @@ public class AssemblyAbilityFrameworkRuntime : ModuleRules
 				"Engine",
 				"GameplayAbilities",
 				"GameplayTags",
-				"GameplayTasks",
-				"StructUtils",
-				"DataRegistry"
+				"GameplayTasks"
 			}
 		);
 

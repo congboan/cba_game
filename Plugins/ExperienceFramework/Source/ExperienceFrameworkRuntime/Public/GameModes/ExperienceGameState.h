@@ -6,7 +6,7 @@
 class UExperienceManagerComponent;
 
 UCLASS(Config = Game)
-class EXPERIENCEFRAMEWORKRUNTIME_API AExperienceGameState : public AModularGameState
+class EXPERIENCEFRAMEWORKRUNTIME_API AExperienceGameState : public AModularGameStateBase
 {
 	GENERATED_BODY()
 

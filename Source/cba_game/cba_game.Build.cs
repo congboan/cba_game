@@ -8,16 +8,23 @@ public class cba_game : ModuleRules
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 	
-		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "CommonGame", "CommonUI", "UMG" });
+		PublicDependencyModuleNames.AddRange(new string[] {
+			"Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput",
+			"CommonGame", "CommonUI", "UMG",
+			// Pawn 基类的 Experience 契约
+			"ExperienceFrameworkRuntime", "ModularGameplay", "ModularGameplayActors",
+			// 移动方案：Mover（PoseSearch 由 Mover.uplugin 传递依赖带起）
+			"Mover", "PoseSearch",
+			// 公开头文件暴露了 IGameplayTagAssetInterface / IGameplayCueInterface / ASC，
+			// 三个模块必须是 public 依赖，否则语义符号不参与链接（LNK2019/2001）
+			"GameplayAbilities", "GameplayTags", "GameplayTasks",
+			// GA 基类继承 AAF 的 UGA_AssemblyBase
+			"AssemblyAbilityFrameworkRuntime",
+			// 物品授予片段继承插件的 FInventoryFragment_Base（公开头暴露其完整定义）
+			"InventoryFrameworkRuntime"
+		});
 
-		PrivateDependencyModuleNames.AddRange(new string[] {  });
-
-		// Uncomment if you are using Slate UI
-		// PrivateDependencyModuleNames.AddRange(new string[] { "Slate", "SlateCore" });
-		
-		// Uncomment if you are using online features
-		// PrivateDependencyModuleNames.Add("OnlineSubsystem");
-
-		// To include OnlineSubsystemSteam, add it to the plugins section in your uproject file with the Enabled attribute set to true
+		// 只有 CBAGameplayAbility.cpp 用 UASClass 补判脚本类的 K2_* 事件实现标记
+		PrivateDependencyModuleNames.AddRange(new string[] { "AngelscriptCode" });
 	}
 }

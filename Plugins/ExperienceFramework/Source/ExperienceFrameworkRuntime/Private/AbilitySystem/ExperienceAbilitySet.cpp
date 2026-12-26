@@ -78,6 +78,13 @@ void UExperienceAbilitySet::GiveToAbilitySystem(UAbilitySystemComponent* Ability
 		return;
 	}
 
+	GiveAttributeSets(AbilitySystemComponent, OutGrantedHandles);
+	GiveGameplayAbilities(AbilitySystemComponent, OutGrantedHandles, SourceObject);
+	GiveGameplayEffects(AbilitySystemComponent, OutGrantedHandles);
+}
+
+void UExperienceAbilitySet::GiveAttributeSets(UAbilitySystemComponent* AbilitySystemComponent, FExperienceAbilitySet_GrantedHandles* OutGrantedHandles) const
+{
 	for (int32 SetIndex = 0; SetIndex < GrantedAttributes.Num(); ++SetIndex)
 	{
 		const FExperienceAbilitySet_AttributeSet& SetToGrant = GrantedAttributes[SetIndex];
@@ -95,7 +102,10 @@ void UExperienceAbilitySet::GiveToAbilitySystem(UAbilitySystemComponent* Ability
 			OutGrantedHandles->AddAttributeSet(NewSet);
 		}
 	}
+}
 
+void UExperienceAbilitySet::GiveGameplayAbilities(UAbilitySystemComponent* AbilitySystemComponent, FExperienceAbilitySet_GrantedHandles* OutGrantedHandles, UObject* SourceObject) const
+{
 	for (int32 AbilityIndex = 0; AbilityIndex < GrantedGameplayAbilities.Num(); ++AbilityIndex)
 	{
 		const FExperienceAbilitySet_GameplayAbility& AbilityToGrant = GrantedGameplayAbilities[AbilityIndex];
@@ -108,6 +118,8 @@ void UExperienceAbilitySet::GiveToAbilitySystem(UAbilitySystemComponent* Ability
 		UGameplayAbility* AbilityCDO = AbilityToGrant.Ability->GetDefaultObject<UGameplayAbility>();
 		FGameplayAbilitySpec AbilitySpec(AbilityCDO, AbilityToGrant.AbilityLevel);
 		AbilitySpec.SourceObject = SourceObject;
+
+		// 默认语义：InputTag 写进 DynamicSpecSourceTags，由 AbilityInputTagPressed 触发
 		AbilitySpec.GetDynamicSpecSourceTags().AddTag(AbilityToGrant.InputTag);
 
 		const FGameplayAbilitySpecHandle AbilitySpecHandle = AbilitySystemComponent->GiveAbility(AbilitySpec);
@@ -116,7 +128,10 @@ void UExperienceAbilitySet::GiveToAbilitySystem(UAbilitySystemComponent* Ability
 			OutGrantedHandles->AddAbilitySpecHandle(AbilitySpecHandle);
 		}
 	}
+}
 
+void UExperienceAbilitySet::GiveGameplayEffects(UAbilitySystemComponent* AbilitySystemComponent, FExperienceAbilitySet_GrantedHandles* OutGrantedHandles) const
+{
 	for (int32 EffectIndex = 0; EffectIndex < GrantedGameplayEffects.Num(); ++EffectIndex)
 	{
 		const FExperienceAbilitySet_GameplayEffect& EffectToGrant = GrantedGameplayEffects[EffectIndex];

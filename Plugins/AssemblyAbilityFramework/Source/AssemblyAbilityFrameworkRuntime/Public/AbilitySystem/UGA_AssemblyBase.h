@@ -42,10 +42,9 @@ enum class EAssemblyAbilityActivationPolicy : uint8
  *
  * 链式触发上下文（FAssemblyChainContext）的收发接口在 Phase 3 追加，供手写 GA 使用。
  *
- * 边界：本类**不依赖**任何 Experimental/ 下的数据驱动类型
- * （FAssemblyEffectContext / UAssemblyAbilitySource / FAssemblyAbilityRow）。
- * 数据驱动动态注入相关的 MakeEffectContext / AssemblySource 读取等，
- * 全部下沉到 Experimental/ 的 UGA_AssemblyDataDriven。
+ * 边界：本类不承载任何技能数据行/绑定对象/自定义 EffectContext；行为由子类
+ * （C++ / 蓝图 / AngelScript）自行编写，AAF 只提供激活策略、失败提示、取消日志
+ * 与事件路由。
  */
 UCLASS(Abstract)
 class ASSEMBLYABILITYFRAMEWORKRUNTIME_API UGA_AssemblyBase : public UGameplayAbility

@@ -8,7 +8,7 @@
 // ── 链上下文载体版本适配 ───────────────────────────
 // FGameplayEventData::InstancedEventData 为 UE 5.9 新增字段；<5.9 时链上下文改经
 // TargetData 通道（本文件的自定义 FGameplayAbilityTargetData 子类）传递。
-// 使用者只调 API（UAssemblyAbilityStatics::SetChainContext / GetChainContextFrom），
+// 使用者只调 API（FAssemblyChainContext::WriteToEventData / ReadFromEventData），
 // 内部按本宏决定填充位置 —— 适配层对使用者透明。
 #if ENGINE_MAJOR_VERSION > 5 || (ENGINE_MAJOR_VERSION == 5 && ENGINE_MINOR_VERSION >= 9)
 #define AAF_HAS_INSTANCED_EVENT_DATA 1
