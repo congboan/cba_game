@@ -26,7 +26,8 @@ public class cba_game : ModuleRules
 			"InventoryFrameworkRuntime"
 		});
 
-		// 只有 CBAGameplayAbility.cpp 用 UASClass 补判脚本类的 K2_* 事件实现标记
-		PrivateDependencyModuleNames.AddRange(new string[] { "AngelscriptCode" });
+		// 只有 CBAGameplayAbility.cpp 用 UASClass 补判脚本类的 K2_* 事件实现标记；
+		// CBACommandStatics.cpp 用 UStateTreeComponent / FStateTreeEvent 把命令事件转发进单位 StateTree
+		PrivateDependencyModuleNames.AddRange(new string[] { "AngelscriptCode", "GameplayStateTreeModule", "StateTreeModule" });
 	}
 }

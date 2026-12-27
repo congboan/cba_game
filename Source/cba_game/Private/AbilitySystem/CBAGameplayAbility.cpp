@@ -59,6 +59,11 @@ void UCBAGameplayAbility::NotifyActivationFailed(const FGameplayTagContainer& Fa
 	NativeOnAbilityFailedToActivate(FailureReason);
 }
 
+bool UCBAGameplayAbility::IsLocalControlledInstance() const
+{
+	return CurrentActorInfo != nullptr && CurrentActorInfo->IsLocallyControlled();
+}
+
 bool UCBAGameplayAbility::CanActivateAbility(
 	const FGameplayAbilitySpecHandle Handle,
 	const FGameplayAbilityActorInfo* ActorInfo,

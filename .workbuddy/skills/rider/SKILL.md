@@ -158,6 +158,22 @@ MCP 8000 端口停止响应，外部表现就是所有工具 `fetch failed`。�
 **Interchange 导入**这类路径上很容易命中，一命中就把整个编辑器挂住。
 所以「调参/写图时莫名卡死」要先怀疑它，而不是怀疑资产或脚本。
 
+### ensure 在调试会话下也会冻结编辑器（2026-12-27 实证）
+
+`ensure` 失败时，UE 只要检测到调试器附着就会 `PLATFORM_BREAK()`：
+`UE_ENSURE_IMPL`（`AssertionMacros.h:431-460`）里 `CheckEnsureFailed` 返回 `bResult && GEnsureBreakEnabled`
+（`AssertionMacros.cpp:942-975`），为真就走 `UE_BREAK_AND_RETURN_FALSE()`。**这和源码断点是同一表现**：
+一个断点都没设，编辑器也会停住、ue-editor MCP 全部无响应、`Saved/Logs/cba_game.log` 停在 ensure 输出前。
+
+- 判定：`xdebug_get_debugger_status` / `xdebug_get_threads` 为 suspended → `xdebug_get_stack` 栈顶应是
+  `StaticFailDebugV` / `EnsureFailedV` / `CheckEnsureFailed`（不是源码行）→ `RESUME` 即可继续。
+  **MCP 调用挂起时先查 debugger 状态**，不要干等或连发重试。
+- 2026-12-27 那次：PIE 首次绑 Pawn 撞 `ExperiencePawnExtensionComponent::InitializeAbilitySystem` 的
+  `ensure(!ExistingAvatar->HasAuthority())`（根因：PlayerState ASC 的 avatar 默认=PlayerState 自己，
+  已在 `ACBAPlayerState::PostInitializeComponents` 照 Lyra 补 `InitAbilityActorInfo(this, GetPawn())` 修掉）。
+- 项目已配 `Config/DefaultEngine.ini` → `[ConsoleVariables] core.EnsureBreakEnabled=0`：ensure 仍按 Error 写日志，
+  但不再进调试器（临时要抓 ensure：运行时把该 CVar 改回 1）。
+
 ### 选择启动方式
 
 | 场景 | 启动方式 | 理由 |

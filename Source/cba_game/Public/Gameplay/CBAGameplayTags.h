@@ -36,18 +36,33 @@ namespace CBAGameplayTags
 	/** 视角轴（带值） */
 	CBA_GAME_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(InputTag_WithValue_Look);
 
-	/** 俯视相机旋转轴（带值：X → 相机 Yaw 变量） */
-	CBA_GAME_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(InputTag_WithValue_CameraRotate);
-
 	/** 俯视相机缩放轴（带值：1D 轴 → 相机距离变量） */
 	CBA_GAME_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(InputTag_WithValue_CameraZoom);
 
-	/** 右键点地移动（离散按钮，走 ASC 输入队列；CommandPawn 的 GA_MoveTo 承接） */
-	CBA_GAME_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(InputTag_MoveTo);
+	/** 左键点选单位（离散按钮，走 ASC 输入队列；CommandPawn 的 GA_Select_AS 承接） */
+	CBA_GAME_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(InputTag_Select);
+
+	/**
+	 * 右键上下文命令（离散按钮，走 ASC 输入队列；CommandPawn 的 GA_ContextCommand_AS 承接）：
+	 * 只采集光标上下文（悬停 Actor + 落点）并驱动 Command.Context，不解析目标语义。
+	 */
+	CBA_GAME_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(InputTag_ContextAction);
 
 	/** 跳跃按钮（离散，走 Lyra 原生 InputTag 队列） */
 	CBA_GAME_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(InputTag_Jump);
 
 	/** 存在时清空输入缓存，阻断能力输入 */
 	CBA_GAME_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Gameplay_AbilityInputBlocked);
+
+	/** 命令域根标签（非 InputTag：不参与输入路由） */
+	CBA_GAME_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Command);
+
+	/**
+	 * 上下文命令事件（GameplayEvent）：EventTag = Command.Context，TargetData 承载 FCBACommandTargetData（落点 + 悬停目标 Actor）。
+	 *
+	 * 链路：CommandPawn 的右键 GA 本地发出 → 选中 GA 的 ActivateAbilityFromEvent 收到并 RPC 到服务器 →
+	 * 服务器逐单位 HandleGameplayEvent → 单位接收 GA 转发为 StateTree 事件（payload 同载荷）。
+	 * 行为语义（移动 / 攻击 / 采集 / 忽略）由单位自己的 StateTree 决定，命令层不解析目标类型。
+	 */
+	CBA_GAME_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Command_Context);
 }

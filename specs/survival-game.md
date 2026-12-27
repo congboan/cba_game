@@ -41,10 +41,10 @@ focus: true
 ### 玩家控制（2026-12-26 敲定）
 
 - 俯视镜头（可旋转 / 缩放），右键点地移动；输入全部转 GA：`Input → InputTag → ASC → GA` 就是命令层，不另设命令对象 / 队列。
-- 受控对象统一为 `ACBACommandPawn`：**自持 ASC**（能力、属性在对象自己身上，不寄居 PlayerState）；
+- 受控对象统一为 `ACBACommandPawn`：**ASC 在 PlayerState 上（Lyra 模型）**，CommandPawn 不自持 ASC；
   `UGameplayCameraComponent` 挂在 CommandPawn 上，GA 只改相机变量（不写相机 C++）。
-- `ACBACommandPawn::AbilitySets` = 共享控制集 `AS_Control`（GA_MoveTo_AS / GA_CameraZoom_AS / GA_CameraEdgeScroll_AS）+ 对象自有能力集；
-  服务器在自持 ASC 就绪时授予。详见 [command-pawn.md](command-pawn.md)。
+- `PDA_Survival->AbilitySets` = 共享控制集 `AS_Control`（`GA_Select_AS` / `GA_ContextCommand_AS` / 相机 GA），
+  由 `CBAPlayerState::SetPawnData` 授予 PlayerState ASC。详见 [command-pawn.md](command-pawn.md)。
 
 ### 里程碑（首版垂直切片）
 

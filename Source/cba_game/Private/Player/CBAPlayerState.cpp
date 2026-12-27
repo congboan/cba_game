@@ -29,6 +29,13 @@ void ACBAPlayerState::PostInitializeComponents()
 {
 	Super::PostInitializeComponents();
 
+	// 与 Lyra 一致（LyraPlayerState.cpp:167-172）：ASC 的 InitializeComponent 会把 avatar 默认为
+	// Owner（PlayerState 自己）——那会让首次绑定 Pawn 时 PawnExtensionComponent::InitializeAbilitySystem
+	// 撞 ensure(!ExistingAvatar->HasAuthority())（ExistingAvatar=PlayerState）。这里显式把 avatar
+	// 置为当前 Pawn（此时通常为 null），等 PawnExtension 再 InitAbilityActorInfo(PlayerState, Pawn)。
+	check(AbilitySystemComponent);
+	AbilitySystemComponent->InitAbilityActorInfo(this, GetPawn());
+
 	// 与 Lyra 一致：Experience 加载完成后才把 DefaultPawnData 落到 PlayerState。
 	// 注意这里可能晚于 GameMode 首次 spawn（此时 GetPawnDataForController 会回退到
 	// Experience 的 DefaultPawnData），所以两条路径都要保留。

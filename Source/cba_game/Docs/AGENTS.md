@@ -9,12 +9,12 @@ Target：`cba_game` / `cba_gameEditor`
 
 | 目录 | 内容 |
 |---|---|
-| `Public/Private/Pawn/` | `CBAPawnBase`、`CBAPawnWithAbilities`、`CBAPawnMover`、`CBACharacterCMC`、`CBAPawnComponent_Hero`、`CBACommandPawn`（不可见指挥壳：自持 ASC + `UGameplayCameraComponent` + AbilitySets，**无移动组件**；`bReplicateMovement=false` 在蓝图 CDO 关） |
+| `Public/Private/Pawn/` | `CBAPawnBase`、`CBAPawnWithAbilities`、`CBAPawnMover`、`CBACharacterCMC`、`CBAPawnComponent_Hero`、`CBACommandPawn`（不可见指挥壳：ASC 走基类 PlayerState 路径 + `UGameplayCameraComponent` + `UCBAPawnComponent_Hero` + `UCBASelectionComponent`，**无移动组件**；`bReplicateMovement=false` 在蓝图 CDO 关）、`CBASelectionComponent`（选中名单，纯客户端本地状态） |
 | `Public/Private/Movement/` | `CBACharacterMovementComponent`（CMC 路径）、`CBAMoverInputComponent`（Mover 路径：`SetMoveTarget` 点地目标 + 仅 Yaw 的轴意图转世界）—— 双轨移动 |
-| `Public/Private/AbilitySystem/` | `CBAAbilitySystemComponent`、`CBAGameplayAbility`（`OnGiveAbility` 补 `OnSpawn` 自动激活）、`CBAAbilitySet`、`CBAGameplayAbility_EventRoutedInput`、`CBAGameplayAbility_FromInventory` / `_FromEquipment`（读 Spec.SourceObject）、`CBAInventoryFragment_GrantAbilities`（物品授予技能片段，自 InventoryFramework 迁入） |
+| `Public/Private/AbilitySystem/` | `CBAAbilitySystemComponent`、`CBAGameplayAbility`（通用 GA 基类：`OnGiveAbility` 补 `OnSpawn` 自动激活、激活组、`IsLocalControlledInstance`）、`CBAGameplayAbility_Command`（命令 GA 基类：`IssueCommand` / `BeginWaitCommandTargetData` / `OnCommandTargetDataReady`，仅 GA_ContextCommand_AS 继承）、`CBAAbilitySet`、`CBAGameplayAbility_EventRoutedInput`、`CBAGameplayAbility_FromInventory` / `_FromEquipment`（读 Spec.SourceObject）、`CBAInventoryFragment_GrantAbilities`（物品授予技能片段，自 InventoryFramework 迁入） |
 | `Public/Private/GameModes/` | `CBAGameMode`、`CBAGameState` |
 | `Public/Private/Animation/` | `CBAAnimInstance_MotionMatching` —— 运动匹配动画实例 |
-| `Public/Private/Gameplay/` | `CBAGameplayTags` —— 原生 GameplayTag 声明 |
+| `Public/Private/Gameplay/` | `CBAGameplayTags`、`CBACommandTypes`（`FCBACommandTargetData` + NetSerialize）、`CBACommandStatics`（命令载荷/光标拾取/逐单位分发 StateTree 事件） |
 | `Public/Private/Player/` | `CBAPlayerController`、`CBAPlayerState` |
 | `Public/Private/Input/` | 输入相关（InputConfig 等） |
 | 根级 Public | `CBACommonGameInstance`、`CBAGameUIManagerSubsystem`、`CBAGameUIPolicy`、`CBAPrimaryGameLayout`、`CBALocalSettings` —— UI 策略与本地设置 |

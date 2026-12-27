@@ -28,6 +28,13 @@ public:
 	ECBAAbilityActivationGroup GetActivationGroup() const { return ActivationGroup; }
 
 	/**
+	 * 本机是否为该能力的本地控制端（房主 / 远程客户端本机 true；服务器代表远程客户端的实例 false）。
+	 * 给 AS 用：UGameplayAbility::IsLocallyControlled() 不是 UFUNCTION，脚本调不到。
+	 */
+	UFUNCTION(BlueprintPure, Category = "CBA|Ability")
+	bool IsLocalControlledInstance() const;
+
+	/**
 	 * 激活失败通知入口。
 	 * AAF 的 NativeOnAbilityFailedToActivate 是 protected，ASC 需要 public 转发点。
 	 */
